@@ -189,7 +189,7 @@ final class QuoteSource {
         pr.append("Return JSON {\"quotes\":[{\"quote\",\"person\",\"person_en\",\"source\",\"title\",\"hashtags\",\"photo_mood\"}]}: ")
           .append("quote and person in ").append(L).append("; person_en = the person's usual English name (for finding their portrait); ")
           .append("source = book, play, letter or speech in ").append(L).append(", or \"\"; title = a YouTube Shorts title in ").append(L)
-          .append(" up to 70 characters with the person's name; hashtags = 3 to 5 words without #; photo_mood = 2 to 4 English words for a matching moody photo (no people).");
+          .append(" up to 70 characters: a short hook with the person's name that does NOT repeat the quote; hashtags = 3 to 5 words without #; photo_mood = 2 to 4 English words for a matching moody photo (no people).");
 
         JSONObject body = new JSONObject()
             .put("contents", new JSONArray().put(new JSONObject().put("role", "user")
@@ -235,22 +235,69 @@ final class QuoteSource {
         return s;
     }
 
-    /** Title and description for YouTube, made on the phone (no tokens). */
+    /**
+     * YouTube title and description, made on the phone (no tokens). The title is a short hook with the writer's name and
+     * never repeats the quote; the description carries the quote itself, where it comes from, a line for the comments
+     * and the hashtags.
+     */
     static String title(Quote q) {
-        if (!q.title.isEmpty()) return q.title;
-        String head = q.text.length() > 48 ? q.text.substring(0, 45).trim() + "…" : q.text;
-        return q.lang.equals("ar") ? head + " | " + q.person : "\"" + head + "\" — " + q.person;
+        if (!q.title.isEmpty() && !sameText(q.title, q.text)) return q.title;
+        boolean ar = q.lang.equals("ar");
+        String p = q.person.isEmpty() ? (ar ? "كاتب عظيم" : "a great writer") : q.person;
+        String c = q.cat.isEmpty() ? guessCat(q.text) : q.cat;
+        String[] t;
+        if (ar) switch (c) {
+            case "love": t = new String[]{"أصدق ما قاله " + p + " عن الحب", p + " يكتب عن الحب.. اسمعها للآخر", "كلمة من " + p + " لكل قلب"}; break;
+            case "pain": t = new String[]{p + " عن الألم.. كلام بيوجع", "جملة من " + p + " هتحس إنها مكتوبة ليك", p + " فهم الوجع أكتر من أي حد"}; break;
+            case "solitude": t = new String[]{p + " عن الوحدة", "لو حاسس إنك لوحدك.. اسمع " + p, "عزلة " + p + " في سطر واحد"}; break;
+            case "friendship": t = new String[]{p + " عن الصداقة الحقيقية", "ابعتها لصاحبك.. " + p}; break;
+            case "pride": t = new String[]{p + " عن الكرامة", "درس في الكبرياء من " + p}; break;
+            case "motivation": t = new String[]{"كلمات " + p + " اللي هتقوّمك من مكانك", p + " يقولك متستسلمش"}; break;
+            case "philosophy": t = new String[]{"فلسفة " + p + " في جملة واحدة", "فكرة من " + p + " هتخليك تفكر"}; break;
+            case "life": t = new String[]{p + " يلخّص الحياة في سطر", "درس في الحياة من " + p}; break;
+            default: t = new String[]{"حكمة من " + p + " تستاهل تقف عندها", "جملة واحدة من " + p + " تكفي"};
+        } else switch (c) {
+            case "love": t = new String[]{"The truest thing " + p + " wrote about love", p + " on love"}; break;
+            case "pain": t = new String[]{p + " on pain", "Words from " + p + " for anyone who is hurting"}; break;
+            case "solitude": t = new String[]{p + " on being alone", "If you feel alone, listen to " + p}; break;
+            case "friendship": t = new String[]{p + " on true friendship", "Send this to a friend | " + p}; break;
+            case "pride": t = new String[]{p + " on dignity", "A lesson in self-respect from " + p}; break;
+            case "motivation": t = new String[]{p + " will make you keep going", "Don't give up | " + p}; break;
+            case "philosophy": t = new String[]{p + "'s philosophy in one sentence", "A thought from " + p + " that stays with you"}; break;
+            case "life": t = new String[]{p + " sums up life in one line", "A life lesson from " + p}; break;
+            default: t = new String[]{"Wisdom from " + p + " worth stopping for", "One sentence from " + p};
+        }
+        String out = t[Math.abs(q.text.hashCode()) % t.length];
+        if (!q.source.isEmpty() && out.length() + q.source.length() < 85)
+            out += ar ? " | «" + q.source + "»" : " | " + q.source;
+        return out;
     }
 
     static String description(Quote q) {
+        boolean ar = q.lang.equals("ar");
         StringBuilder d = new StringBuilder();
-        d.append(q.text).append("\n— ").append(q.person);
-        if (!q.source.isEmpty()) d.append(q.lang.equals("ar") ? "، " : ", ").append(q.source);
+        d.append(ar ? "«" + q.text + "»" : "\u201C" + q.text + "\u201D");
+        if (!q.person.isEmpty()) {
+            d.append("\n\u2014 ").append(q.person);
+            if (!q.source.isEmpty()) d.append(ar ? "، من «" + q.source + "»" : ", " + q.source);
+        }
+        d.append("\n\n").append(ar ? "إيه أكتر جملة فضلت في دماغك من كلام " + (q.person.isEmpty() ? "الكتّاب" : q.person)
+                + "؟ اكتبها في التعليقات، وتابع القناة لاقتباسات من أعظم الكتّاب كل يوم."
+                : "Which line stayed with you? Tell me in the comments, and follow for words from the greatest writers every day.");
         d.append("\n\n");
         List<String> tags = new ArrayList<>(q.tags);
-        if (q.lang.equals("ar")) { tags.add("اقتباسات"); tags.add("حكم"); } else { tags.add("quotes"); tags.add("wisdom"); }
+        if (!q.person.isEmpty()) tags.add(q.person.replace(' ', '_'));
+        if (ar) { tags.add("اقتباسات"); tags.add("أدب"); } else { tags.add("quotes"); tags.add("literature"); }
         tags.add("shorts");
-        for (String t : tags) d.append('#').append(t.replace(' ', '_')).append(' ');
+        HashSet<String> seenTags = new HashSet<>();
+        for (String t : tags) if (seenTags.add(t)) d.append('#').append(t.replace(' ', '_')).append(' ');
         return d.toString().trim();
+    }
+
+    /** True when a title just repeats the quote. */
+    private static boolean sameText(String title, String quote) {
+        String a = norm(title), b = norm(quote);
+        if (b.length() < 12) return a.contains(b);
+        return a.contains(b.substring(0, Math.min(b.length(), 25)));
     }
 }
