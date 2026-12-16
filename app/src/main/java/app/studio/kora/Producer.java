@@ -55,7 +55,7 @@ final class Producer {
         java.util.List<String> lines = new java.util.ArrayList<>();
         int[] moods = new int[s.beats.size()];
         for (int i = 0; i < s.beats.size(); i++) { lines.add(s.beats.get(i).say); moods[i] = s.beats.get(i).mood; }
-        float[][] clips = new float[s.beats.size()][];   // Studio: no voice
+        float[][] clips = Tts.speakAll(c, lines, moods);
         check();
         for (int i = 0; i < clips.length; i++) {
             if (clips[i] == null) continue;
@@ -86,7 +86,7 @@ final class Producer {
             b.start = t;
             double lead = b.role.equals("goal") ? 0.25 : b.role.equals("step") ? 0.05 : 0.15;
             b.voiceStart = t + lead;
-            b.voiceEnd = b.voiceStart + readSeconds(b.say);   // the caption stays on screen long enough to read
+            b.voiceEnd = clips[i] == null ? b.voiceStart : b.voiceStart + (double) clips[i].length / AudioTools.SR;
             double tail = b.role.equals("step") ? 0.08 : 0.3;
             b.end = Math.max(t + b.minDur, b.voiceEnd + tail);
             t = b.end;
@@ -134,7 +134,7 @@ final class Producer {
             }
         }
         float[] mix = new float[n];
-        boolean music = false;   // Studio: no music
+        boolean music = !Prefs.s(c, Prefs.MUSIC).equals("off");
         float[] bed = music ? Sfx.music(n, seed, s.kind.equals("quiz")) : null;
         float[] crowd = s.kind.equals("goal") ? Sfx.crowdBed(n, r) : null;
         // duck the music under the voice
@@ -156,7 +156,7 @@ final class Producer {
         float g = peak > 0.97f ? 0.97f / peak : 1f;
         short[] pcm = new short[n];
         for (int i = 0; i < n; i++) pcm[i] = (short) Math.max(-32767, Math.min(32767, mix[i] * g * 32767));
-        AudioTools.Aac aac = null;   // Studio: the video has no sound track
+        AudioTools.Aac aac = AudioTools.encodeAac(pcm);
 
         // ---- 4. video
         scene.timed(total);
@@ -254,11 +254,5 @@ final class Producer {
             if (e != null && e.optLong("t") != t) out.put(e);
         }
         Prefs.put(c, Prefs.HISTORY, out.toString());
-    }
-
-    /** How long a caption needs on screen to be read calmly. */
-    private static double readSeconds(String say) {
-        if (say == null || say.trim().isEmpty()) return 0;
-        return Math.max(1.6, 0.6 + say.trim().split("\\s+").length * 0.36);
     }
 }

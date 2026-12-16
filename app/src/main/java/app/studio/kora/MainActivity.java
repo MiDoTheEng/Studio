@@ -134,14 +134,15 @@ public class MainActivity extends Activity {
             gap(col, 10);
         }
         String engNow = Prefs.s(this, Prefs.ENGINE);
-        if (false) {
+        if (engNow.equals("auto") || engNow.equals("gemini")) {
             int used = Tts.usedToday(this), left = Math.max(0, Tts.GEMINI_FREE_PER_DAY - used);
             String more = engNow.equals("gemini") ? "" : Prefs.s(this, Prefs.AZ_KEY).isEmpty()
                     ? " — بعدها بصوت الموبايل (أو حط مفتاح Azure المجاني)" : " — بعدها بصوت Azure";
             col.addView(label("صوت Gemini: فاضل حوالي " + left + " فيديو النهاردة" + more, 13, left == 0 ? AMBER : MUTE));
             gap(col, 10);
         } else {
-            // Studio: videos are silent, nothing to show about voices
+            col.addView(label("الصوت: " + (engNow.equals("azure") ? "Azure" : "صوت الموبايل"), 13, MUTE));
+            gap(col, 10);
         }
         // section cards
         LinearLayout tabs = row();
@@ -172,7 +173,7 @@ public class MainActivity extends Activity {
         String hint, about;
         switch (sec) {
             case "stats":
-                about = "اكتب موضوع أرقام: ترتيب، مقارنة بين لاعبين، أو أرقام مذهلة. كورة بيجيب الأرقام ويعمل إنفوجرافيك متحرك.";
+                about = "اكتب موضوع أرقام: ترتيب، مقارنة بين لاعبين، أو أرقام مذهلة. كورة بيجيب الأرقام ويعمل إنفوجرافيك متحرك بصوت معلق.";
                 hint = "مثال: أكتر 5 هدافين في تاريخ الدوري الإنجليزي\nأو: صلاح ضد هالاند الموسم ده";
                 break;
             case "quiz":
@@ -271,9 +272,42 @@ public class MainActivity extends Activity {
         r2.addView(weight(btn("الإعدادات", false, v -> showSettings())));
         col.addView(r2);
         gap(col, 16);
+        // the font of the titles and the opening of the videos
+        LinearLayout fc = card();
+        fc.addView(label("خط العناوين وأول الفيديو", 15, ACC, head));
+        android.widget.HorizontalScrollView fsv = new android.widget.HorizontalScrollView(this);
+        fsv.setHorizontalScrollBarEnabled(false);
+        LinearLayout fr = new LinearLayout(this);
+        fr.setOrientation(LinearLayout.HORIZONTAL);
+        fsv.addView(fr);
+        final java.util.List<TextView> fts = new java.util.ArrayList<>();
+        final int cur = Integer.parseInt(Prefs.s(this, Draw.HEAD_KEY, "0").replaceAll("\\D", "0"));
+        for (int i = 0; i < Draw.HEAD_NAMES.length; i++) {
+            final int idx = i;
+            TextView t = new TextView(this);
+            t.setText("جوووول 2-1\n" + Draw.HEAD_NAMES[i]);
+            t.setGravity(Gravity.CENTER);
+            t.setTextSize(18);
+            t.setTextColor(TXT);
+            t.setTypeface(Draw.headFont(this, String.valueOf(i)));
+            t.setPadding(dp(16), dp(10), dp(16), dp(10));
+            LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(-2, -2);
+            flp.setMarginEnd(dp(8));
+            t.setLayoutParams(flp);
+            fontChip(t, i == cur);
+            t.setOnClickListener(v -> {
+                Prefs.put(this, Draw.HEAD_KEY, String.valueOf(idx));
+                for (int k = 0; k < fts.size(); k++) fontChip(fts.get(k), k == idx);   // no rebuild: the list stays where it is
+                toast("الفيديوهات الجاية هتبقى بخط " + Draw.HEAD_NAMES[idx]);
+            });
+            fts.add(t);
+            fr.addView(t);
+        }
+        fc.addView(fsv);
+        col.addView(fc);
         LinearLayout tips = card();
         tips.addView(label("عشان القناة تتقبل في الربح", 15, ACC, head));
-        tips.addView(label("• كل فيديو هنا محتوى أصلي: رسم متعمل على الموبايل، مفيش لقطات من ماتشات.\n"
+        tips.addView(label("• كل فيديو هنا محتوى أصلي: رسم وصوت ومزيكا متعملين على الموبايل، مفيش لقطات من ماتشات.\n"
                 + "• راجع المعلومات في شاشة المراجعة قبل ما تعمل الفيديو.\n"
                 + "• نزّل 1–3 شورتس في اليوم في مواعيد ثابتة، ونوّع بين الأقسام.\n"
                 + "• رد على الكومنتات، خصوصًا في الكويز.", 13, TXT));
@@ -444,7 +478,7 @@ public class MainActivity extends Activity {
             gap(col, 8);
         }
 
-        col.addView(label("الكلام اللي هيظهر مكتوب على الشاشة (تقدر تعدّل)", 15, ACC, head));
+        col.addView(label("التعليق الصوتي (تقدر تعدّل)", 15, ACC, head));
         gap(col, 6);
         sayFields.clear();
         for (Script.Beat b : s.beats) {
@@ -599,7 +633,7 @@ public class MainActivity extends Activity {
         bar.setMax(1000);
         col.addView(bar, new LinearLayout.LayoutParams(-1, dp(10)));
         gap(col, 8);
-        col.addView(label("خلي Studio مفتوح لحد ما يخلص.", 13, MUTE));
+        col.addView(label("خلي الأبلكيشن مفتوح لحد ما يخلص. الصوت بيتحفظ، فـ\"شكل جديد\" لنفس الفيديو ببلاش.", 13, MUTE));
         gap(col, 16);
         col.addView(btn("إلغاء", false, v -> { if (prod != null) prod.cancelled = true; }));
 
@@ -644,6 +678,7 @@ public class MainActivity extends Activity {
         }
         gap(col, 10);
         TextView info = label(exists ? "محفوظ في Movies/Kora  ·  " + (int) Math.round(sec) + " ثانية"
+                + (!fromHistory && !Tts.lastEngine.isEmpty() ? "  ·  الصوت: " + Tts.lastEngine : "")
                 : "الملف اتمسح من الموبايل — استخدم \"اعمله تاني\".", 13, exists ? MUTE : AMBER);
         info.setGravity(Gravity.CENTER);
         col.addView(info);
@@ -668,7 +703,7 @@ public class MainActivity extends Activity {
         cap.addView(d);
         col.addView(cap);
         if (script != null) {
-            col.addView(btn(fromHistory ? "اعمله تاني (شكل جديد)" : "شكل جديد", false, v -> produce()));
+            col.addView(btn(fromHistory ? "اعمله تاني (شكل جديد)" : "شكل جديد (نفس الصوت، ببلاش)", false, v -> produce()));
             gap(col, 8);
             col.addView(btn("عدّل التعليق والعنوان", false, v -> showReview()));
             gap(col, 8);
@@ -771,16 +806,15 @@ public class MainActivity extends Activity {
         });
         v.addView(test);
         col.addView(v);
-        v.setVisibility(View.GONE);   // Studio: no voice
 
         LinearLayout o = card();
         o.addView(label("القناة", 15, ACC, head));
         o.addView(label("اسم القناة (يظهر صغير على الفيديو)", 13, MUTE));
         EditText handle = plain("@KoraShorts", Prefs.s(this, Prefs.HANDLE));
         o.addView(handle);
+        o.addView(label("مزيكا خلفية (متولّدة، من غير حقوق)", 13, MUTE));
         Spinner music = spinner(new String[]{"شغالة", "مقفولة"}, Prefs.s(this, Prefs.MUSIC).equals("off") ? "مقفولة" : "شغالة");
         o.addView(music);
-        music.setVisibility(View.GONE);   // Studio: no music
         col.addView(o);
 
         LinearLayout adv = card();
@@ -791,9 +825,9 @@ public class MainActivity extends Activity {
         adv.addView(label("موديل النصوص", 13, MUTE));
         EditText tm = plain(Prefs.DEF_TEXT_MODEL, Prefs.s(this, Prefs.GEM_TEXT_MODEL));
         adv.addView(tm);
+        adv.addView(label("موديل الصوت", 13, MUTE));
         EditText vm = plain(Prefs.DEF_TTS_MODEL, Prefs.s(this, Prefs.GEM_TTS_MODEL));
         adv.addView(vm);
-        vm.setVisibility(View.GONE);
         col.addView(adv);
         col.addView(btn("حفظ", true, x -> {
             saveSettings(key, handle, music, tm, vm);
@@ -1016,6 +1050,14 @@ public class MainActivity extends Activity {
         lp.bottomMargin = dp(12);
         l.setLayoutParams(lp);
         return l;
+    }
+
+    private void fontChip(TextView t, boolean on) {
+        GradientDrawable d = new GradientDrawable();
+        d.setCornerRadius(dp(12));
+        d.setColor(on ? 0x33B6F23C : BG);
+        d.setStroke(dp(on ? 2 : 1), on ? ACC : 0x33FFFFFF);
+        t.setBackground(d);
     }
 
     private LinearLayout row() {

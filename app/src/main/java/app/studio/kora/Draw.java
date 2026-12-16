@@ -27,10 +27,29 @@ final class Draw {
     }
 
     Draw(Context c) {
-        head = font(c, "ReemKufi.ttf", Typeface.DEFAULT_BOLD);
+        head = headFont(c, Prefs.s(c, HEAD_KEY, "0"));   // titles and the opening: the font you picked
         body = font(c, "ElMessiri.ttf", Typeface.DEFAULT);
         Typeface n = Typeface.create("sans-serif-black", Typeface.NORMAL);
         num = n == null ? Typeface.DEFAULT_BOLD : n;
+    }
+
+    /** Fonts for the titles and the opening of the video (chosen on Kora's first screen). */
+    static final String HEAD_KEY = "headFont";
+    static final String[] HEAD_NAMES = {"ريم كوفي", "لالزار", "تشانجا", "القاهرة تقيل", "مرهي", "المسيري", "تجوّل", "المراعي", "رقعة"};
+    static final String[] HEAD_SPECS = {"ReemKufi.ttf", "Lalezar-Regular.ttf", "Changa.ttf:800", "Cairo.ttf:900", "Marhey.ttf:700",
+            "ElMessiri.ttf:700", "Tajawal-Bold.ttf", "Almarai-Bold.ttf", "ArefRuqaa-Bold.ttf"};
+
+    static Typeface headFont(Context c, String idx) {
+        int i;
+        try { i = Integer.parseInt(idx); } catch (Exception e) { i = 0; }
+        String spec = HEAD_SPECS[Math.max(0, Math.min(HEAD_SPECS.length - 1, i))];
+        try {
+            String[] p = spec.split(":");
+            if (p.length > 1) return new Typeface.Builder(c.getAssets(), "fonts/" + p[0]).setFontVariationSettings("'wght' " + p[1]).build();
+            return Typeface.createFromAsset(c.getAssets(), "fonts/" + p[0]);
+        } catch (Exception e) {
+            return Typeface.DEFAULT_BOLD;
+        }
     }
 
     static Typeface font(Context c, String name, Typeface def) {
