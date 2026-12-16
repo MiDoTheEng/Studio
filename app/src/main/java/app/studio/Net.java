@@ -67,7 +67,9 @@ final class Net {
     }
 
     /** Plain GET (images and public APIs). Follows redirects, also from http to https. */
-    static byte[] get(String url, int maxBytes) throws IOException {
+    static byte[] get(String url, int maxBytes) throws IOException { return get(url, null, maxBytes); }
+
+    static byte[] get(String url, Map<String, String> headers, int maxBytes) throws IOException {
         String u = url;
         for (int hop = 0; hop < 5; hop++) {
             HttpURLConnection c = (HttpURLConnection) new URL(u).openConnection();
@@ -76,6 +78,7 @@ final class Net {
             c.setInstanceFollowRedirects(false);
             c.setRequestProperty("User-Agent", "Studio/1.0 (Android; github.com/MiDoTheEng)");
             c.setRequestProperty("Accept", "*/*");
+            if (headers != null && hop == 0) for (Map.Entry<String, String> e : headers.entrySet()) c.setRequestProperty(e.getKey(), e.getValue());
             int code = c.getResponseCode();
             if (code >= 300 && code < 400) {
                 String loc = c.getHeaderField("Location");

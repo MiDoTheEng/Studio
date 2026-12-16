@@ -35,6 +35,7 @@ final class QuoteRenderer {
     static final class Look {
         int style = 0;            // 0 card, 1 photo + text, 2 cinematic, 3 classic paper, 4 dark, 5 moving scene
         int scene = 0;            // which moving scene (style 5), see Scene.NAMES
+        java.io.File clip;        // a real filmed background (style 5); null = the drawn scene
         int font = -1;            // -1 = the style's own font
         int card = 0;             // card colour (style 0)
         int motion = 0;           // 0 slow zoom in, 1 slow zoom out, 2 still
@@ -94,7 +95,11 @@ final class QuoteRenderer {
     private StaticLayout nameL, sourceL, markL;
     private float markX, markY;
     private RectF card;
-    private Scene scene;                 // style 5
+    private Scene scene;                 // style 5, drawn
+    private FrameSource video;           // style 5, real footage
+    private final Matrix videoM = new Matrix();
+    private boolean sceneLight;          // light background → dark text
+    private float sceneTextY = 0.5f;
     private int textColor;
     private float animEnd;
 
@@ -105,7 +110,22 @@ final class QuoteRenderer {
         this.H = h;
         this.S = w / LW;
         this.LH = h / S;
-        if (k.style == 5) scene = new Scene(k.scene, LW, LH, Math.abs((k.text + k.person).hashCode()));
+        if (k.style == 5) {
+            if (k.clip != null && k.clip.exists()) {
+                try { video = new FrameSource(k.clip); } catch (Exception e) { video = null; }
+            }
+            if (video != null) {
+                sceneLight = isLight(video.still(Math.min(3f, k.durationSec() / 2f)));
+                sceneTextY = 0.5f;
+                float sc = Math.max(W / (float) video.width, H / (float) video.height);   // fill the whole frame
+                videoM.setScale(sc, sc);
+                videoM.postTranslate((W - video.width * sc) / 2f, (H - video.height * sc) / 2f);
+            } else {
+                scene = new Scene(k.scene, LW, LH, Math.abs((k.text + k.person).hashCode()));
+                sceneLight = scene.light();
+                sceneTextY = scene.textY();
+            }
+        }
         layout();
         preparePhoto();
         base = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
@@ -123,6 +143,23 @@ final class QuoteRenderer {
         if (top != null) top.recycle();
         if (pic != null) pic.recycle();
         if (scene != null) scene.release();
+        if (video != null) video.release();
+    }
+
+    /** Is the middle of this frame (where the quote goes) light? */
+    private static boolean isLight(Bitmap b) {
+        if (b == null) return false;
+        Bitmap s = Bitmap.createScaledBitmap(b, 36, 64, true);
+        long sum = 0;
+        int n = 0;
+        for (int y = 20; y < 44; y++) for (int x = 4; x < 32; x++) {
+            int c = s.getPixel(x, y);
+            sum += (299 * Color.red(c) + 587 * Color.green(c) + 114 * Color.blue(c)) / 1000;
+            n++;
+        }
+        if (s != b) s.recycle();
+        b.recycle();
+        return sum / (float) n > 150;
     }
 
     float duration() { return k.durationSec(); }
@@ -132,7 +169,10 @@ final class QuoteRenderer {
         boolean covered = pic != null && boxClip == null && box.left <= 0 && box.top <= 0 && box.right >= LW && box.bottom >= LH;
         if (!covered) cv.drawBitmap(base, 0, 0, null);
         drawPhoto(cv, t);
-        if (scene != null) {   // the moving part of the scene (snow, flame, rain…)
+        if (video != null) {   // real footage, filling the whole frame
+            Bitmap f = video.at(t);
+            if (f != null) cv.drawBitmap(f, videoM, fp);
+        } else if (scene != null) {   // the moving part of the scene (snow, flame, rain…)
             cv.save();
             cv.scale(S, S);
             scene.drawFrame(cv, t);
@@ -294,12 +334,12 @@ final class QuoteRenderer {
                 break;
             }
             case 5: {   // a moving scene, the quote calm and centred, a small ornament above it
-                boolean lightScene = scene.light();
+                boolean lightScene = sceneLight;
                 textColor = lightScene ? 0xFF2B2622 : 0xFFF2EBDD;
                 int tw = 860;
                 textX = 110;
                 main = fit(tp, ar ? 62 : 58, 36, tw, 620, center, spacing);
-                float mid = LH * scene.textY();
+                float mid = LH * sceneTextY;
                 textTop = Math.max(300, Math.min(bottomSafe - main.getHeight() - 140, mid - main.getHeight() / 2f));
                 np.setTypeface(ar ? font(c, "NotoNaskhArabic.ttf:500") : font(c, "LibreBaskerville.ttf:400"));
                 np.setTextSize(ar ? 40 : 40);
@@ -432,6 +472,7 @@ final class QuoteRenderer {
     /** Under the photo: plain colours, paper, panels. */
     private void drawBase(Canvas cv) {
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        if (video != null) { cv.drawColor(0xFF000000); return; }
         if (scene != null) { scene.drawStatic(cv); return; }
         switch (k.style) {
             case 1:
@@ -557,6 +598,15 @@ final class QuoteRenderer {
             }
         }
 
+        if (video != null && !lines.isEmpty()) {   // a soft veil behind the words so they read on any footage
+            float top0 = lineY.get(0) - 120, bot = nameY + 140;
+            float cy = (top0 + bot) / 2, ry = (bot - top0) / 2 + 160;
+            Paint v = new Paint(Paint.ANTI_ALIAS_FLAG);
+            int col = sceneLight ? 0xFFF4EFE6 : 0xFF000000;
+            v.setShader(new RadialGradient(LW / 2, cy, Math.max(LW * 0.75f, ry), new int[]{Ui.alpha(col, 0.45f), Ui.alpha(col, 0.25f), Ui.alpha(col, 0)},
+                    new float[]{0, 0.55f, 1}, Shader.TileMode.CLAMP));
+            cv.drawRect(0, Math.max(0, cy - ry * 1.4f), LW, Math.min(LH, cy + ry * 1.4f), v);
+        }
         if (k.style == 5 && !lines.isEmpty()) {   // a small ornament above the quote
             float a = still ? 1 : smooth((t - 0.1f) / 0.6f);
             Paint o = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -579,7 +629,7 @@ final class QuoteRenderer {
             TextPaint tp = l.getPaint();
             tp.setColor(textColor);
             tp.setAlpha(Math.round(255 * a));
-            if (k.style == 2 || (k.style == 5 && !scene.light())) tp.setShadowLayer(18, 0, 4, Ui.alpha(0xFF000000, 0.7f * a));
+            if (k.style == 2 || (k.style == 5 && !sceneLight)) tp.setShadowLayer(18, 0, 4, Ui.alpha(0xFF000000, 0.7f * a));
             else if (k.style == 5) tp.setShadowLayer(14, 0, 0, Ui.alpha(0xFFFFFFFF, 0.55f * a));   // a soft halo on light scenes
             else tp.clearShadowLayer();
             cv.save();

@@ -78,6 +78,12 @@ public class QuotesActivity extends Activity {
     private LinearLayout fontRow;
     private View cardBox, sceneBox;
     private final List<TextView> sceneChips = new ArrayList<>();
+    private LinearLayout clipStrip;
+    private TextView clipStatus;
+    private List<StockVideo.Clip> clips = new ArrayList<>();
+    private int clipPick = -1, clipPage = 1;
+    private String clipQuery = "", clipCredit = "";
+    private java.util.concurrent.Future<?> clipJob;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -437,12 +443,21 @@ public class QuotesActivity extends Activity {
         k.setText(Prefs.key(this, SEC));
         k.setTextDirection(View.TEXT_DIRECTION_LTR);
         box.addView(k);
+        TextView pl = Ui.text(this, "مفتاح Pexels (للمشاهد الحقيقية — مجاني من pexels.com/api)", 13, Ui.MUTE, false);
+        box.addView(pl);
+        Ui.margins(this, pl, 0, 14, 0, 4);
+        EditText px = Ui.field(this, "مفتاح Pexels", 1);
+        px.setText(StockVideo.key(this));
+        px.setTextDirection(View.TEXT_DIRECTION_LTR);
+        box.addView(px);
         AlertDialog d = new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
                 .setTitle("إعدادات الاقتباسات")
                 .setView(box)
                 .setPositiveButton("حفظ", (x, y) -> {
                     Prefs.put(this, "q_handle", h.getText().toString());
                     Prefs.setKey(this, SEC, k.getText().toString());
+                    Prefs.put(this, "pexels", px.getText().toString());
+                    if (screen.equals("design") && look.style == 5 && clips.isEmpty()) loadClips(StockVideo.SCENE_QUERY[look.scene], 1);
                     look.handle = Prefs.s(this, "q_handle", "");
                     toast("اتحفظ");
                 })
@@ -562,6 +577,7 @@ public class QuotesActivity extends Activity {
                 pick(fontChips, -1);
                 cardBox.setVisibility(idx == 0 ? View.VISIBLE : View.GONE);
                 sceneBox.setVisibility(idx == 5 ? View.VISIBLE : View.GONE);
+                if (idx == 5 && clips.isEmpty()) loadClips(StockVideo.SCENE_QUERY[look.scene], 1);
                 refresh();
             });
             styleChips.add(t);
@@ -603,12 +619,34 @@ public class QuotesActivity extends Activity {
                 look.scene = idx;
                 Prefs.put(this, "q_scene", String.valueOf(idx));
                 pick(sceneChips, idx);
+                loadClips(StockVideo.SCENE_QUERY[idx], 1);
                 refresh();
             });
             sceneChips.add(t);
             sr.addView(t);
         }
         sb.addView(Ui.strip(this, sr));
+        // real filmed versions of the scene (Pexels): three at a time
+        clipStatus = Ui.text(this, "", 12, Ui.MUTE, false);
+        sb.addView(clipStatus);
+        Ui.margins(this, clipStatus, 2, 10, 2, 0);
+        clipStrip = Ui.row(this);
+        clipStrip.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 4));
+        sb.addView(Ui.strip(this, clipStrip));
+        LinearLayout cs = Ui.row(this);
+        EditText cq = Ui.field(this, "دوّر على فيديو خلفية… (snow, rain, sea)", 1);
+        cq.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
+        Runnable cSearch = () -> { String q = cq.getText().toString().trim(); if (!q.isEmpty()) loadClips(q, 1); };
+        cq.setOnEditorActionListener((v, id, ev) -> { cSearch.run(); return true; });
+        cs.addView(cq, Ui.weight(1));
+        TextView cgo = Ui.button(this, "بحث", false, v -> cSearch.run());
+        cs.addView(cgo);
+        Ui.margins(this, cgo, 8, 0, 0, 0);
+        TextView cmore = Ui.button(this, "غيرهم", false, v -> loadClips(clipQuery.isEmpty() ? StockVideo.SCENE_QUERY[look.scene] : clipQuery, clipPage + 1));
+        cs.addView(cmore);
+        Ui.margins(this, cmore, 8, 0, 0, 0);
+        sb.addView(cs);
+        Ui.margins(this, cs, 0, 8, 0, 0);
         sceneBox = sb;
         sceneBox.setVisibility(look.style == 5 ? View.VISIBLE : View.GONE);
         col.addView(sb);
@@ -703,10 +741,15 @@ public class QuotesActivity extends Activity {
         make.setElevation(Ui.dp(this, 8));
         root.addView(make, mlp);
 
+        look.clip = null;
+        clips = new ArrayList<>();
+        clipPick = -1;
+        clipCredit = "";
         refresh();
         stripToStart = true;
         buildStrip();
         findPhotos();
+        if (look.style == 5) loadClips(StockVideo.SCENE_QUERY[look.scene], 1);
     }
 
     private String durLabel() {
@@ -772,7 +815,7 @@ public class QuotesActivity extends Activity {
         s.style = look.style; s.font = look.font; s.card = look.card; s.motion = look.motion; s.reveal = look.reveal;
         s.seconds = look.seconds; s.textScale = look.textScale; s.dark = look.dark; s.bw = look.bw; s.showSource = look.showSource;
         s.text = look.text; s.person = look.person; s.source = look.source; s.lang = look.lang; s.handle = look.handle;
-        s.photo = look.photo; s.fx = look.fx; s.fy = look.fy; s.scene = look.scene;
+        s.photo = look.photo; s.fx = look.fx; s.fy = look.fy; s.scene = look.scene; s.clip = look.clip;
         return s;
     }
 
@@ -1002,6 +1045,91 @@ public class QuotesActivity extends Activity {
         });
     }
 
+    /** Three real clips for a scene or for words you typed (Pexels). */
+    private void loadClips(String query, int page) {
+        if (clipStatus == null) return;
+        if (StockVideo.key(this).isEmpty()) {
+            clipStatus.setText("عشان المشهد يبقى فيديو حقيقي متصوّر: حط مفتاح Pexels المجاني من ⚙ الإعدادات (pexels.com/api — دقيقة واحدة). لحد ما تحطه، المشهد بيترسم.");
+            return;
+        }
+        clipQuery = query;
+        clipPage = page;
+        clipStatus.setText("بيدوّر على فيديوهات حقيقية…");
+        work.execute(() -> {
+            try {
+                List<StockVideo.Clip> r = StockVideo.search(this, query, page);
+                ui.post(() -> {
+                    if (!screen.equals("design")) return;
+                    clips = r;
+                    clipPick = -1;
+                    clipStatus.setText(r.isEmpty() ? "ملقتش فيديوهات. جرّب كلمة تانية (بالإنجليزي أحسن)." : "اختار الفيديو اللي يعجبك:");
+                    buildClipStrip();
+                    if (!r.isEmpty()) chooseClip(0);
+                });
+            } catch (Exception e) {
+                ui.post(() -> { if (screen.equals("design")) clipStatus.setText(String.valueOf(e.getMessage())); });
+            }
+        });
+    }
+
+    private void buildClipStrip() {
+        clipStrip.removeAllViews();
+        int w = Ui.dp(this, 84), h = Ui.dp(this, 150);
+        for (int i = 0; i < clips.size(); i++) {
+            final int idx = i;
+            FrameLayout f = new FrameLayout(this);
+            ImageView iv = new ImageView(this);
+            iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            iv.setBackground(Ui.round(this, Ui.CARD2, 12));
+            iv.setClipToOutline(true);
+            f.addView(iv, new FrameLayout.LayoutParams(-1, -1));
+            if (idx == clipPick) {
+                View ring = new View(this);
+                android.graphics.drawable.GradientDrawable g = Ui.round(this, 0x00000000, 12);
+                g.setStroke(Ui.dp(this, 3), Ui.GOLD);
+                ring.setBackground(g);
+                f.addView(ring, new FrameLayout.LayoutParams(-1, -1));
+            }
+            TextView play = Ui.text(this, "\u25B6", 16, 0xCCFFFFFF, true);
+            FrameLayout.LayoutParams pl = new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER);
+            f.addView(play, pl);
+            f.setOnClickListener(v -> chooseClip(idx));
+            clipStrip.addView(f, tileLp(w, h));
+            String thumb = clips.get(i).thumb;
+            thumbs.execute(() -> {
+                try {
+                    Bitmap b = Photos.load(this, thumb, 300);
+                    ui.post(() -> iv.setImageBitmap(b));
+                } catch (Exception ignored) { }
+            });
+        }
+    }
+
+    private void chooseClip(int idx) {
+        if (idx < 0 || idx >= clips.size()) return;
+        clipPick = idx;
+        buildClipStrip();
+        StockVideo.Clip cl = clips.get(idx);
+        if (clipJob != null) clipJob.cancel(true);
+        clipStatus.setText("بيحمّل الفيديو…");
+        clipJob = work.submit(() -> {
+            try {
+                java.io.File f = StockVideo.download(this, cl, x -> ui.post(() -> {
+                    if (clipPick == idx) clipStatus.setText("بيحمّل الفيديو… " + Math.round(x * 100) + "%");
+                }));
+                ui.post(() -> {
+                    if (!screen.equals("design") || clipPick != idx) return;
+                    look.clip = f;
+                    clipCredit = "Video: " + (cl.user.isEmpty() ? "Pexels" : cl.user + " on Pexels");
+                    clipStatus.setText("تمام — فيديو حقيقي" + (cl.user.isEmpty() ? "" : " من تصوير " + cl.user) + ". اضغط على المعاينة تشوفه بيتحرك.");
+                    refresh();
+                });
+            } catch (Exception e) {
+                ui.post(() -> { if (clipPick == idx) clipStatus.setText("الفيديو ده ماتحمّلش، اختار غيره."); });
+            }
+        });
+    }
+
     private void pickImage() {
         Intent i;
         if (Build.VERSION.SDK_INT >= 33) {
@@ -1063,7 +1191,8 @@ public class QuotesActivity extends Activity {
                 Uri u = QuoteVideo.make(this, s, f -> ui.post(() -> bar.setProgress(Math.round(f * 1000))));
                 long secs = (System.currentTimeMillis() - t0) / 1000;
                 String title = QuoteSource.title(q);
-                String desc = QuoteSource.description(q) + (photoCredit.isEmpty() || s.style == 5 ? "" : "\n\nPhoto: " + photoCredit);
+                String desc = QuoteSource.description(q) + (s.style == 5 ? (s.clip != null && !clipCredit.isEmpty() ? "\n\n" + clipCredit : "")
+                        : photoCredit.isEmpty() ? "" : "\n\nPhoto: " + photoCredit);
                 Prefs.setLast(this, SEC, System.currentTimeMillis());
                 addHistory(q, u, title, desc);
                 seen.add(QuoteSource.norm(q.text));
