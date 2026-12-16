@@ -54,7 +54,7 @@ final class Prefs {
             case DIALECT: return s(c, k, "egyptian");
             case MUSIC: return s(c, k, "on");
             case SPEED: return s(c, k, "1.08");
-            case SECTION: return s(c, k, "goal");
+            case SECTION: return s(c, k, "stats");
             case QUIZ_TYPE: return s(c, k, "career");
             case ENGINE: return s(c, k, "auto");
             case SEARCH: return s(c, k, "off");

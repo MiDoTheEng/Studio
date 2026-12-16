@@ -91,7 +91,6 @@ public class MainActivity extends Activity {
         if (i != null && Intent.ACTION_SEND.equals(i.getAction())) {
             String t = i.getStringExtra(Intent.EXTRA_TEXT);
             if (t != null && !t.trim().isEmpty()) {
-                if (Ai.link(t) != null) Prefs.put(this, Prefs.SECTION, "goal");   // a shared video link = a goal
                 Prefs.put(this, Prefs.DRAFT_PREFIX + Prefs.s(this, Prefs.SECTION), t);
                 return true;
             }
@@ -119,7 +118,6 @@ public class MainActivity extends Activity {
     // ================================================================== home
 
     private static final String[][] SECTIONS = {
-            {"goal", "الأهداف", "إعادة رسم أي هدف"},
             {"stats", "أرقام", "إنفوجرافيك متحرك"},
             {"quiz", "كويز", "خمّن وجاوب"}};
 
@@ -127,6 +125,7 @@ public class MainActivity extends Activity {
         screen = "home";
         if (prod == null) getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         String sec = Prefs.s(this, Prefs.SECTION);
+        if (sec.equals("goal")) { sec = "stats"; Prefs.put(this, Prefs.SECTION, sec); }   // Studio: no goal drawings
         LinearLayout col = page("كورة · Kora", true);
         if (Prefs.s(this, Prefs.GEM_KEY).isEmpty()) {
             TextView w = label("محتاج مفتاح Gemini — حطه من شاشة Studio الأولى (مفاتيح API).", 14, AMBER);

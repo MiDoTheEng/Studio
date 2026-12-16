@@ -28,7 +28,7 @@ import java.util.concurrent.Executors;
 /** The first screen: one tile per section, each showing when it last made a video. */
 public class HubActivity extends Activity {
     static final String[] NAMES = {"اقتباسات", "Reel", "كورة", "بيت"};
-    static final String[] SUBS = {"اقتباس عربي أو إنجليزي فوق صورة قائله", "فيديو من عنوان أو حدث", "إحصائيات، كويز، أهداف", "شعر، قرآن، حديث، قصص"};
+    static final String[] SUBS = {"اقتباس عربي أو إنجليزي فوق صورة قائله", "فيديو من عنوان أو حدث", "أرقام وكويز", "شعر، قرآن، حديث، قصص"};
     static final String[] GLYPHS = {"”", "▶", "⚽", "بيت"};
     static final int[] TINTS = {0xFFE8B86D, 0xFFFF7A6B, 0xFF63D69A, 0xFF8FB4FF};
     /** Every section lives inside Studio. */
