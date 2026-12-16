@@ -1030,24 +1030,31 @@ public class QuotesActivity extends Activity {
         TextView tt = Ui.text(this, title, 13, Ui.TXT, true);
         box.addView(tt);
         Ui.margins(this, tt, 0, 12, 0, 0);
+        // copy each one on its own, to paste into its own box on YouTube
+        LinearLayout cr = Ui.row(this);
+        cr.addView(Ui.button(this, "نسخ العنوان", false, v -> copy(title, "اتنسخ العنوان")), Ui.weight(1));
+        TextView cd = Ui.button(this, "نسخ الوصف", false, v -> copy(desc, "اتنسخ الوصف"));
+        LinearLayout.LayoutParams cl = Ui.weight(1);
+        cl.setMarginStart(Ui.dp(this, 8));
+        cr.addView(cd, cl);
+        box.addView(cr);
+        Ui.margins(this, cr, 0, 10, 0, 4);
 
         AlertDialog d = new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
                 .setView(box)
                 .setPositiveButton("مشاركة", (x, y) -> share(u, title, desc))
-                .setNeutralButton("نسخ العنوان والوصف", (x, y) -> copy(title + "\n\n" + desc))
                 .setNegativeButton("تمام", null)
                 .create();
         d.show();
         d.getWindow().setBackgroundDrawable(Ui.round(this, Ui.CARD, 20));
     }
 
-    private void copy(String s) {
+    private void copy(String s, String msg) {
         ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("quote", s));
-        toast("اتنسخ");
+        Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
     }
 
     private void share(Uri u, String title, String desc) {
-        copy(title + "\n\n" + desc);
         Intent s = new Intent(Intent.ACTION_SEND);
         s.setType("video/mp4");
         s.putExtra(Intent.EXTRA_STREAM, u);
