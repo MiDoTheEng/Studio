@@ -1,0 +1,350 @@
+[
+{
+"q": "The unexamined life is not worth living.",
+"p": "Socrates",
+"src": "Plato, Apology",
+"cat": "philosophy"
+},
+{
+"q": "We suffer more often in imagination than in reality.",
+"p": "Seneca",
+"src": "Letters to Lucilius",
+"cat": "philosophy"
+},
+{
+"q": "It is not that we have a short time to live, but that we waste a lot of it.",
+"p": "Seneca",
+"src": "On the Shortness of Life",
+"cat": "life"
+},
+{
+"q": "Waste no more time arguing about what a good man should be. Be one.",
+"p": "Marcus Aurelius",
+"src": "Meditations",
+"cat": "wisdom"
+},
+{
+"q": "The best revenge is not to be like your enemy.",
+"p": "Marcus Aurelius",
+"src": "Meditations",
+"cat": "wisdom"
+},
+{
+"q": "He who has a why to live can bear almost any how.",
+"p": "Friedrich Nietzsche",
+"src": "Twilight of the Idols",
+"cat": "motivation"
+},
+{
+"q": "Whoever fights monsters should see to it that in the process he does not become a monster.",
+"p": "Friedrich Nietzsche",
+"src": "Beyond Good and Evil",
+"cat": "philosophy"
+},
+{
+"q": "Pain and suffering are always inevitable for a large intelligence and a deep heart.",
+"p": "Fyodor Dostoevsky",
+"src": "Crime and Punishment",
+"cat": "pain"
+},
+{
+"q": "The world breaks everyone and afterward many are strong at the broken places.",
+"p": "Ernest Hemingway",
+"src": "A Farewell to Arms",
+"cat": "pain"
+},
+{
+"q": "Courage is grace under pressure.",
+"p": "Ernest Hemingway",
+"src": "",
+"cat": "pride"
+},
+{
+"q": "In the midst of winter, I found there was, within me, an invincible summer.",
+"p": "Albert Camus",
+"src": "Return to Tipasa",
+"cat": "motivation"
+},
+{
+"q": "One must imagine Sisyphus happy.",
+"p": "Albert Camus",
+"src": "The Myth of Sisyphus",
+"cat": "philosophy"
+},
+{
+"q": "Imagination is more important than knowledge.",
+"p": "Albert Einstein",
+"src": "Interview, 1929",
+"cat": "wisdom"
+},
+{
+"q": "Life is like riding a bicycle. To keep your balance you must keep moving.",
+"p": "Albert Einstein",
+"src": "Letter to his son, 1930",
+"cat": "life"
+},
+{
+"q": "Darkness cannot drive out darkness; only light can do that. Hate cannot drive out hate; only love can do that.",
+"p": "Martin Luther King Jr.",
+"src": "Strength to Love",
+"cat": "love"
+},
+{
+"q": "The time is always right to do what is right.",
+"p": "Martin Luther King Jr.",
+"src": "Oberlin College, 1964",
+"cat": "pride"
+},
+{
+"q": "Love all, trust a few, do wrong to none.",
+"p": "William Shakespeare",
+"src": "All's Well That Ends Well",
+"cat": "wisdom"
+},
+{
+"q": "This above all: to thine own self be true.",
+"p": "William Shakespeare",
+"src": "Hamlet",
+"cat": "pride"
+},
+{
+"q": "Not all those who wander are lost.",
+"p": "J. R. R. Tolkien",
+"src": "The Fellowship of the Ring",
+"cat": "life"
+},
+{
+"q": "All we have to decide is what to do with the time that is given us.",
+"p": "J. R. R. Tolkien",
+"src": "The Fellowship of the Ring",
+"cat": "life"
+},
+{
+"q": "We are what we repeatedly do. Excellence, then, is not an act, but a habit.",
+"p": "Will Durant",
+"src": "The Story of Philosophy",
+"cat": "motivation"
+},
+{
+"q": "Man is condemned to be free.",
+"p": "Jean-Paul Sartre",
+"src": "Existentialism Is a Humanism",
+"cat": "philosophy"
+},
+{
+"q": "To love oneself is the beginning of a lifelong romance.",
+"p": "Oscar Wilde",
+"src": "An Ideal Husband",
+"cat": "pride"
+},
+{
+"q": "We are all in the gutter, but some of us are looking at the stars.",
+"p": "Oscar Wilde",
+"src": "Lady Windermere's Fan",
+"cat": "life"
+},
+{
+"q": "Whereof one cannot speak, thereof one must be silent.",
+"p": "Ludwig Wittgenstein",
+"src": "Tractatus Logico-Philosophicus",
+"cat": "philosophy"
+},
+{
+"q": "I think, therefore I am.",
+"p": "Rene Descartes",
+"src": "Discourse on the Method",
+"cat": "philosophy"
+},
+{
+"q": "Man is born free, and everywhere he is in chains.",
+"p": "Jean-Jacques Rousseau",
+"src": "The Social Contract",
+"cat": "philosophy"
+},
+{
+"q": "It is much safer to be feared than loved, if you cannot be both.",
+"p": "Niccolo Machiavelli",
+"src": "The Prince",
+"cat": "wisdom"
+},
+{
+"q": "Everyone sees what you appear to be, few experience what you really are.",
+"p": "Niccolo Machiavelli",
+"src": "The Prince",
+"cat": "wisdom"
+},
+{
+"q": "Books are mirrors: you only see in them what you already have inside you.",
+"p": "Carlos Ruiz Zafon",
+"src": "The Shadow of the Wind",
+"cat": "wisdom"
+},
+{
+"q": "Whatever our souls are made of, his and mine are the same.",
+"p": "Emily Bronte",
+"src": "Wuthering Heights",
+"cat": "love"
+},
+{
+"q": "I would always rather be happy than dignified.",
+"p": "Charlotte Bronte",
+"src": "Jane Eyre",
+"cat": "life"
+},
+{
+"q": "You pierce my soul. I am half agony, half hope.",
+"p": "Jane Austen",
+"src": "Persuasion",
+"cat": "love"
+},
+{
+"q": "There is no charm equal to tenderness of heart.",
+"p": "Jane Austen",
+"src": "Emma",
+"cat": "love"
+},
+{
+"q": "The most important things are the hardest to say.",
+"p": "Stephen King",
+"src": "The Body",
+"cat": "pain"
+},
+{
+"q": "Friendship is born at that moment when one person says to another: What! You too? I thought I was the only one.",
+"p": "C. S. Lewis",
+"src": "The Four Loves",
+"cat": "friendship"
+},
+{
+"q": "In three words I can sum up everything I've learned about life: it goes on.",
+"p": "Robert Frost",
+"src": "",
+"cat": "life"
+},
+{
+"q": "The best way out is always through.",
+"p": "Robert Frost",
+"src": "A Servant to Servants",
+"cat": "motivation"
+},
+{
+"q": "Strength does not come from physical capacity. It comes from an indomitable will.",
+"p": "Mahatma Gandhi",
+"src": "Young India, 1920",
+"cat": "motivation"
+},
+{
+"q": "Your time is limited, so don't waste it living someone else's life.",
+"p": "Steve Jobs",
+"src": "Stanford commencement, 2005",
+"cat": "motivation"
+},
+{
+"q": "All of humanity's problems stem from man's inability to sit quietly in a room alone.",
+"p": "Blaise Pascal",
+"src": "Pensees",
+"cat": "solitude"
+},
+{
+"q": "The heart has its reasons which reason knows nothing of.",
+"p": "Blaise Pascal",
+"src": "Pensees",
+"cat": "love"
+},
+{
+"q": "I never found the companion that was so companionable as solitude.",
+"p": "Henry David Thoreau",
+"src": "Walden",
+"cat": "solitude"
+},
+{
+"q": "Nothing can bring you peace but yourself.",
+"p": "Ralph Waldo Emerson",
+"src": "Self-Reliance",
+"cat": "solitude"
+},
+{
+"q": "Trust thyself: every heart vibrates to that iron string.",
+"p": "Ralph Waldo Emerson",
+"src": "Self-Reliance",
+"cat": "pride"
+},
+{
+"q": "I am not afraid of storms, for I am learning how to sail my ship.",
+"p": "Louisa May Alcott",
+"src": "Little Women",
+"cat": "pride"
+},
+{
+"q": "I am the master of my fate, I am the captain of my soul.",
+"p": "William Ernest Henley",
+"src": "Invictus",
+"cat": "pride"
+},
+{
+"q": "Your pain is the breaking of the shell that encloses your understanding.",
+"p": "Kahlil Gibran",
+"src": "The Prophet",
+"cat": "pain"
+},
+{
+"q": "Work is love made visible.",
+"p": "Kahlil Gibran",
+"src": "The Prophet",
+"cat": "motivation"
+},
+{
+"q": "Well done is better than well said.",
+"p": "Benjamin Franklin",
+"src": "Poor Richard's Almanack",
+"cat": "motivation"
+},
+{
+"q": "I can't go on. I'll go on.",
+"p": "Samuel Beckett",
+"src": "The Unnamable",
+"cat": "pain"
+},
+{
+"q": "Loneliness is the poverty of self; solitude is the richness of self.",
+"p": "May Sarton",
+"src": "Mrs. Stevens Hears the Mermaids Singing",
+"cat": "solitude"
+},
+{
+"q": "The only thing we have to fear is fear itself.",
+"p": "Franklin D. Roosevelt",
+"src": "First inaugural address, 1933",
+"cat": "pride"
+},
+{
+"q": "A friend is, as it were, a second self.",
+"p": "Marcus Tullius Cicero",
+"src": "On Friendship",
+"cat": "friendship"
+},
+{
+"q": "Life without a friend is death without a witness.",
+"p": "George Herbert",
+"src": "Jacula Prudentum",
+"cat": "friendship"
+},
+{
+"q": "No man is an island, entire of itself.",
+"p": "John Donne",
+"src": "Devotions upon Emergent Occasions",
+"cat": "friendship"
+},
+{
+"q": "The soul becomes dyed with the colour of its thoughts.",
+"p": "Marcus Aurelius",
+"src": "Meditations",
+"cat": "wisdom"
+},
+{
+"q": "Happiness depends upon ourselves.",
+"p": "Aristotle",
+"src": "Nicomachean Ethics",
+"cat": "life"
+}
+]
