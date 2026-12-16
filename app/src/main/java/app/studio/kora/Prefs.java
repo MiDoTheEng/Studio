@@ -57,7 +57,7 @@ final class Prefs {
             case SECTION: return s(c, k, "stats");
             case QUIZ_TYPE: return s(c, k, "career");
             case ENGINE: return s(c, k, "auto");
-            case SEARCH: return s(c, k, "off");
+            case SEARCH: return s(c, k, "on");   // Studio: search the web by default, so the numbers are current
             case GOAL_STYLE: return s(c, k, "anime");
             case AZ_REGION: return s(c, k, "uaenorth");
             case AZ_VOICE: return s(c, k, Prefs.egyptian(c) ? "ar-EG-ShakirNeural" : "ar-SA-HamedNeural");

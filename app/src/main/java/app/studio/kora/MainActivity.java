@@ -458,6 +458,13 @@ public class MainActivity extends Activity {
         sum.addView(st);
         col.addView(sum);
 
+        if (s.sources.isEmpty()) {
+            // no web sources: say so plainly, the numbers may be older
+            col.addView(label(Ai.lastWithoutSearch
+                    ? "⚠ المعلومات دي من غير بحث على النت (حصة البحث بتاعة المفتاح خلصت النهارده أو البحث مقفول)، فممكن تكون قديمة — راجع الأرقام."
+                    : "⚠ مفيش مصادر للمعلومات دي — راجع الأرقام قبل ما تنشر.", 13, 0xFFFFB454));
+            gap(col, 10);
+        }
         if (!s.sources.isEmpty()) {
             LinearLayout src = card();
             src.addView(label("المصادر (اضغط للفتح)", 15, ACC, head));

@@ -303,8 +303,42 @@ final class Generator {
         List<float[]> placed = new ArrayList<>();
         List<Double> starts = new ArrayList<>();
         double t = addPieces(folder, pieces, tl, placed, starts, LEAD, 0.12f, 0.32f);
-        poem.description = poem.description.replaceAll("\\nالتلاوة:.*", "") + "\n" + Quran.credit(c, folder);
         boolean longOk = poem.fullSurah || ranged;
+        // never stop in the middle of an ayah: if the time runs out, the last ayah is left out whole and the video
+        // ends where the previous ayah ends (the next video starts with the ayah that was left out)
+        if (!longOk && t - GAP + TAIL > QURAN_MAX + 0.01) {
+            boolean trimmed = false;
+            while (t - GAP + TAIL > QURAN_MAX + 0.01) {
+                int real = 0;
+                for (Piece q : pieces) if (!q.basmala) real++;
+                if (real <= 1) break;
+                Piece rm = pieces.remove(pieces.size() - 1);
+                if (!rm.basmala && fresh) nextPos = new int[]{rm.s, rm.a, rm.w0, (int) Math.round(rm.t0 * 1000)};
+                while (!pieces.isEmpty() && pieces.get(pieces.size() - 1).basmala) pieces.remove(pieces.size() - 1);
+                tl = new Timeline();
+                placed.clear();
+                starts.clear();
+                poem.verses.clear();
+                t = addPieces(folder, pieces, tl, placed, starts, LEAD, 0.12f, 0.32f);
+                trimmed = true;
+            }
+            if (trimmed) {
+                Piece f = null, l = null;
+                for (Piece q : pieces) if (!q.basmala) { if (f == null) f = q; l = q; }
+                if (f != null) {
+                    poem.quranSurah = f.s;
+                    poem.quranFrom = f.a;
+                    poem.quranTo = l.a;
+                    Quran.describe(poem, f.s, f.a, l.s, l.a, l.t1 >= 0);
+                }
+                if (fresh) {
+                    JSONArray arr = new JSONArray();
+                    for (Piece q : pieces) arr.put(q.json());
+                    poem.pieces = arr.toString();
+                }
+            }
+        }
+        poem.description = poem.description.replaceAll("\\nالتلاوة:.*", "") + "\n" + Quran.credit(c, folder);
         double total = longOk ? t - GAP + TAIL : Math.min(QURAN_MAX, t - GAP + TAIL);
         if (longOk && total > FULL_MAX)
             throw new Exception("This is " + Math.round(total / 60) + " minutes with this reciter. Videos can be up to "

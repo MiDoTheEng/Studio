@@ -34,6 +34,8 @@ final class Ai {
             "On-screen text fields (names, labels, titles) are short Arabic (player and club names in their usual Arabic spelling). "
           + "Accuracy is essential: use only facts you are sure of (use Google Search if you have it), never invent numbers, quotes or events; "
           + "if you are not sure of a detail, leave it out or choose something you are sure of. "
+          + "Make it worth watching: specific, surprising numbers and facts a real fan doesn't already know, from the latest "
+          + "matches and the current season when you can search (today is " + today() + "), never generic or obvious ones. "
           + "No club or competition logos, no betting, no insults, nothing about players' private lives. "
           + "\"title\": an honest YouTube Shorts title in Arabic, at most 70 characters, not clickbait. "
           + "\"description\": 2 to 4 short Arabic lines describing the video; it must say the video is an original animation "
@@ -236,7 +238,15 @@ final class Ai {
     /** Google Search grounding is not part of the free tier for Gemini 3+ (it answers 429 "limit: 0"). */
     static boolean anime(Context c) { return !Prefs.s(c, Prefs.GOAL_STYLE).equals("classic"); }
 
-    static boolean search(Context c) { return Prefs.s(c, Prefs.SEARCH).equals("on"); }
+    /** Google Search is on unless you turned it off, or the key's daily search allowance ran out today. */
+    static boolean search(Context c) {
+        return Prefs.s(c, Prefs.SEARCH).equals("on") && !Prefs.s(c, "searchPaused", "").equals(dayKey());
+    }
+
+    private static String dayKey() { return new java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US).format(new java.util.Date()); }
+
+    /** True when the last answer came without Google Search (from Gemini's own memory, may be older). */
+    static volatile boolean lastWithoutSearch;
 
     static String today() {
         return new java.text.SimpleDateFormat("d MMMM yyyy", java.util.Locale.US).format(new java.util.Date());
@@ -251,12 +261,15 @@ final class Ai {
     /** @param video a public YouTube URL for Gemini to watch, or null */
     static Answer ask(Context c, String prompt, String video, double temp) throws Exception {
         boolean search = search(c);
+        lastWithoutSearch = !search;
         try {
             return askOnce(c, prompt, video, search, temp);
         } catch (Net.HttpError e) {
             // free keys get 429 for search; some models refuse video + search together: go on without search
             if (!search || (e.code != 429 && e.code != 400 && e.code != 403)) throw e;
-            if (e.code == 429) Prefs.put(c, Prefs.SEARCH, "off");
+            // the daily search allowance ran out: answer without search for the rest of today, search again tomorrow
+            if (e.code == 429) Prefs.put(c, "searchPaused", dayKey());
+            lastWithoutSearch = true;
             return askOnce(c, prompt, video, false, temp);
         }
     }
