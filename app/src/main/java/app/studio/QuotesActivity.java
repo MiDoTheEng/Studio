@@ -116,7 +116,7 @@ public class QuotesActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (screen.equals("design")) { stopPlay(); showList(); }
+        if (screen.equals("design") || screen.equals("history")) { stopPlay(); showList(); }
         else super.onBackPressed();
     }
 
@@ -173,6 +173,11 @@ public class QuotesActivity extends Activity {
         e.setOnClickListener(v -> setLang("en", a, e));
         langs.addView(a);
         langs.addView(e);
+        View sp = new View(this);
+        langs.addView(sp, Ui.weight(1));
+        int made = hist().length();
+        TextView hb = Ui.chip(this, "\u23F2  السجل" + (made > 0 ? " (" + made + ")" : ""), false, v -> showHistory());
+        langs.addView(hb);
         col.addView(langs);
         Ui.margins(this, langs, 0, 8, 0, 0);
 
@@ -262,8 +267,6 @@ public class QuotesActivity extends Activity {
         own.addView(use);
         Ui.margins(this, use, 0, 10, 0, 0);
         col.addView(Ui.card(this, own));
-
-        history(col);
 
         if (shown.isEmpty() || !shown.get(0).lang.equals(lang)) next(false);
         else render(shown);
@@ -418,11 +421,18 @@ public class QuotesActivity extends Activity {
         } catch (Exception ignored) { }
     }
 
-    private void history(LinearLayout col) {
+    /** The videos made in this section, on their own screen. */
+    private void showHistory() {
+        screen = "history";
+        LinearLayout col = page("سجل الاقتباسات");
         JSONArray h = hist();
-        if (h.length() == 0) return;
-        section(col, "اللي اتعمل قبل كده");
-        for (int i = 0; i < h.length() && i < 12; i++) {
+        if (h.length() == 0) {
+            TextView t = Ui.text(this, "لسه معملتش فيديوهات هنا.", 15, Ui.MUTE, false);
+            col.addView(t);
+            Ui.margins(this, t, 2, 20, 2, 0);
+            return;
+        }
+        for (int i = 0; i < h.length(); i++) {
             JSONObject o = h.optJSONObject(i);
             if (o == null) continue;
             QuoteSource.Quote q = QuoteSource.Quote.from(o.optJSONObject("q") == null ? new JSONObject() : o.optJSONObject("q"));
