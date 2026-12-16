@@ -66,8 +66,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        head = Draw.font(this, "ReemKufi.ttf", Typeface.DEFAULT_BOLD);
-        body = Draw.font(this, "ElMessiri.ttf", Typeface.DEFAULT);
+        head = app.studio.Ui.font(this, true);    // Studio: the same calm font in every section
+        body = app.studio.Ui.font(this, false);
         root = new FrameLayout(this);
         root.setBackgroundColor(BG);
         root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
@@ -77,6 +77,7 @@ public class MainActivity extends Activity {
             return in.consumeSystemWindowInsets();
         });
         setContentView(root);
+        app.studio.Fonts.follow(root);   // the same calm font as the rest of Studio
         takeShared(getIntent());
         showHome();
     }

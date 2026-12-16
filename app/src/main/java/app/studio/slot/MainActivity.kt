@@ -71,7 +71,8 @@ class MainActivity : ComponentActivity() {
                 colorScheme = lightColorScheme(
                     primary = Ink, onPrimary = Color.White, background = Paper, surface = Paper,
                     secondaryContainer = Color(0xFFF6DAD7), onSecondaryContainer = Ink,
-                )
+                ),
+                typography = studioTypography(this)
             ) { App() }
         }
     }
@@ -503,4 +504,20 @@ private fun daysLabel(days: Int): String = when (days) {
         DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY)
         .filter { days and (1 shl (it.value - 1)) != 0 }
         .joinToString(" ") { it.getDisplayName(TextStyle.SHORT, Locale.US) }
+}
+
+/** The same calm font as every other Studio screen (Cairo). */
+private fun studioTypography(ctx: android.content.Context): Typography {
+    val fam = androidx.compose.ui.text.font.FontFamily(app.studio.Ui.font(ctx, false))
+    val t = Typography()
+    return Typography(
+        displayLarge = t.displayLarge.copy(fontFamily = fam), displayMedium = t.displayMedium.copy(fontFamily = fam),
+        displaySmall = t.displaySmall.copy(fontFamily = fam), headlineLarge = t.headlineLarge.copy(fontFamily = fam),
+        headlineMedium = t.headlineMedium.copy(fontFamily = fam), headlineSmall = t.headlineSmall.copy(fontFamily = fam),
+        titleLarge = t.titleLarge.copy(fontFamily = fam), titleMedium = t.titleMedium.copy(fontFamily = fam),
+        titleSmall = t.titleSmall.copy(fontFamily = fam), bodyLarge = t.bodyLarge.copy(fontFamily = fam),
+        bodyMedium = t.bodyMedium.copy(fontFamily = fam), bodySmall = t.bodySmall.copy(fontFamily = fam),
+        labelLarge = t.labelLarge.copy(fontFamily = fam), labelMedium = t.labelMedium.copy(fontFamily = fam),
+        labelSmall = t.labelSmall.copy(fontFamily = fam),
+    )
 }

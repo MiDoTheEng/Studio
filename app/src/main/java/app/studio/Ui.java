@@ -18,7 +18,7 @@ import android.widget.SeekBar;
 import android.widget.TextView;
 
 /** Small, shared building blocks so every screen of every section looks the same. */
-final class Ui {
+public final class Ui {
     static final int BG = 0xFF0B0B0F, CARD = 0xFF16161D, CARD2 = 0xFF1E1E27, LINE = 0xFF2A2A35,
             GOLD = 0xFFE8B86D, TXT = 0xFFF2EEE6, MUTE = 0xFF8E8A99, RED = 0xFFFF6B6B, GREEN = 0xFF7FD99A;
 
@@ -26,7 +26,7 @@ final class Ui {
 
     private Ui() {}
 
-    static Typeface font(Context c, boolean b) {
+    public static Typeface font(Context c, boolean b) {
         if (reg == null) {
             try {
                 reg = new Typeface.Builder(c.getAssets(), "fonts/Cairo.ttf").setFontVariationSettings("'wght' 500").build();

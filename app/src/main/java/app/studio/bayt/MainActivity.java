@@ -85,6 +85,7 @@ public class MainActivity extends Activity {
             return in.consumeSystemWindowInsets();
         });
         setContentView(root);
+        app.studio.Fonts.follow(root);   // the same calm font as the rest of Studio
         takeShared(getIntent());
         showCompose();
     }
