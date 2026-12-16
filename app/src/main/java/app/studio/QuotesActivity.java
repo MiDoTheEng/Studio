@@ -648,8 +648,8 @@ public class QuotesActivity extends Activity {
         draw.execute(() -> {
             if (g != gen) return;
             try {
-                QuoteRenderer r = new QuoteRenderer(this, s, 432, 768);
-                Bitmap b = Bitmap.createBitmap(432, 768, Bitmap.Config.ARGB_8888);
+                QuoteRenderer r = new QuoteRenderer(this, s, 540, 960);
+                Bitmap b = Bitmap.createBitmap(540, 960, Bitmap.Config.ARGB_8888);
                 r.draw(new Canvas(b), 1000f);
                 r.release();
                 ui.post(() -> { if (g == gen && preview != null) preview.setImageBitmap(b); });
