@@ -72,7 +72,12 @@ final class Wikiquote {
         List<QuoteSource.Quote> out = new ArrayList<>();
         try {
             JSONArray a = new JSONArray(Prefs.s(c, "wq_" + lang, "[]"));
-            for (int i = 0; i < a.length(); i++) out.add(QuoteSource.Quote.from(a.getJSONObject(i)));
+            for (int i = 0; i < a.length(); i++) {
+                QuoteSource.Quote q = QuoteSource.Quote.from(a.getJSONObject(i));
+                if (lang.equals("en") && !isEnglish(q.text)) continue;   // drops any non-English one saved earlier
+                if (lang.equals("ar") && !Photos.arabic(q.text)) continue;
+                out.add(q);
+            }
         } catch (Exception ignored) { }
         return out;
     }
@@ -150,13 +155,19 @@ final class Wikiquote {
             }
             if (skip || !l.startsWith("*") || l.startsWith("**") || l.startsWith("*:")) continue;
             String q = clean(l.substring(1));
+            // English pages put the original (Spanish, French, German…) first and the English translation under it
+            boolean translated = false;
+            if (!ar && !isEnglish(q) && i + 1 < lines.length && lines[i + 1].trim().startsWith("**")) {
+                String tr = clean(lines[i + 1].trim().replaceFirst("^\\*+", ""));
+                if (isEnglish(tr)) { q = tr; translated = true; }
+            }
             int words = q.isEmpty() ? 0 : q.split("\\s+").length;
             if (words < 5 || words > 40) continue;
             if (ar != Photos.arabic(q)) continue;                    // the quote must be in this language
-            if (!ar && q.matches(".*[\\u0400-\\u04FF\\u0600-\\u06FF].*")) continue;
+            if (!ar && !isEnglish(q)) continue;                      // English only, never the original language
             // a short "** source" line under the quote, else the book the section is about
             String src = work;
-            if (i + 1 < lines.length && lines[i + 1].trim().startsWith("**")) {
+            if (!translated && i + 1 < lines.length && lines[i + 1].trim().startsWith("**")) {
                 String s2 = clean(lines[i + 1].trim().replaceFirst("^\\*+", ""));
                 if (!s2.isEmpty() && s2.length() < 90 && (ar == Photos.arabic(s2))) src = s2;
             }
@@ -173,6 +184,31 @@ final class Wikiquote {
         }
         Collections.shuffle(out);
         return out;
+    }
+
+    private static final java.util.HashSet<String> EN = new java.util.HashSet<>(java.util.Arrays.asList(
+            "the", "and", "is", "of", "to", "a", "you", "i", "that", "in", "it", "not", "we", "be", "are", "was", "my",
+            "your", "what", "for", "with", "all", "but", "have", "they", "this", "one", "who", "our", "his", "her", "no", "so",
+            "only", "when", "there", "can", "will", "than", "if", "do", "me", "he", "she", "at", "by", "from", "an", "as", "or"));
+    private static final java.util.HashSet<String> FOREIGN = new java.util.HashSet<>(java.util.Arrays.asList(
+            "el", "la", "los", "las", "que", "de", "y", "en", "un", "una", "es", "por", "con", "para", "del", "se", "lo", "su",
+            "le", "les", "des", "et", "est", "une", "du", "qui", "pas", "dans", "ce", "il", "je", "vous", "nous", "sont",
+            "der", "die", "das", "und", "ist", "nicht", "ich", "du", "ein", "eine", "zu", "mit", "sich", "auf", "den",
+            "não", "uma", "com", "os", "as", "da", "do", "em", "di", "il", "che", "non", "per", "sono", "och", "att"));
+
+    /** True when the text is English (and not Spanish, French, German, Portuguese, Italian…). */
+    static boolean isEnglish(String s) {
+        if (s == null || s.isEmpty()) return false;
+        if (s.matches(".*[\\u0400-\\u04FF\\u0600-\\u06FF\\u0370-\\u03FF¿¡ñÑçÇãõœßäöüÄÖÜ].*")) return false;
+        int en = 0, fo = 0, n = 0;
+        for (String w : s.toLowerCase(Locale.ROOT).split("[^\\p{L}']+")) {
+            if (w.isEmpty()) continue;
+            n++;
+            if (EN.contains(w)) en++;
+            if (FOREIGN.contains(w)) fo++;
+        }
+        if (n == 0) return false;
+        return en >= 1 && en > fo && (n < 6 || en * 8 >= n);
     }
 
     private static final Pattern HEAD = Pattern.compile("^(=+)\\s*(.*?)\\s*=+$");
