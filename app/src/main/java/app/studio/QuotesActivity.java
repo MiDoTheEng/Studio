@@ -76,7 +76,8 @@ public class QuotesActivity extends Activity {
             motionChips = new ArrayList<>(), revealChips = new ArrayList<>();
     private TextView bwChip, srcChip;
     private LinearLayout fontRow;
-    private View cardBox;
+    private View cardBox, sceneBox;
+    private final List<TextView> sceneChips = new ArrayList<>();
 
     @Override
     protected void onCreate(Bundle b) {
@@ -497,6 +498,7 @@ public class QuotesActivity extends Activity {
         look.handle = Prefs.s(this, "q_handle", "");
         look.style = Integer.parseInt(Prefs.s(this, "q_style", "0"));
         look.card = Integer.parseInt(Prefs.s(this, "q_card", "0"));
+        look.scene = Integer.parseInt(Prefs.s(this, "q_scene", "0"));
         look.font = -1;
         look.photo = null;
         look.bw = look.style == 1;
@@ -506,6 +508,7 @@ public class QuotesActivity extends Activity {
         uploaded = false;
         for (Bitmap b : full.values()) if (b != null && !b.isRecycled()) b.recycle();
         full.clear();
+        sceneChips.clear();
         styleChips.clear(); fontChips.clear(); cardChips.clear(); motionChips.clear(); revealChips.clear();
 
         LinearLayout col = page("التصميم");
@@ -558,6 +561,7 @@ public class QuotesActivity extends Activity {
                 pick(styleChips, idx);
                 pick(fontChips, -1);
                 cardBox.setVisibility(idx == 0 ? View.VISIBLE : View.GONE);
+                sceneBox.setVisibility(idx == 5 ? View.VISIBLE : View.GONE);
                 refresh();
             });
             styleChips.add(t);
@@ -586,6 +590,28 @@ public class QuotesActivity extends Activity {
         cardBox = cb;
         cardBox.setVisibility(look.style == 0 ? View.VISIBLE : View.GONE);
         col.addView(cb);
+
+        // moving scenes (style "مشاهد متحركة")
+        LinearLayout sb = Ui.col(this);
+        TextView sl = Ui.text(this, "المشهد (بيتحرك في الفيديو — الصورة مش بتستخدم معاه)", 12, Ui.MUTE, false);
+        sb.addView(sl);
+        Ui.margins(this, sl, 2, 10, 2, 6);
+        LinearLayout sr = Ui.row(this);
+        for (int i = 0; i < Scene.NAMES.length; i++) {
+            final int idx = i;
+            TextView t = Ui.chip(this, Scene.NAMES[i], look.scene == i, v -> {
+                look.scene = idx;
+                Prefs.put(this, "q_scene", String.valueOf(idx));
+                pick(sceneChips, idx);
+                refresh();
+            });
+            sceneChips.add(t);
+            sr.addView(t);
+        }
+        sb.addView(Ui.strip(this, sr));
+        sceneBox = sb;
+        sceneBox.setVisibility(look.style == 5 ? View.VISIBLE : View.GONE);
+        col.addView(sb);
 
         // photo
         section(col, "الصورة");
@@ -746,7 +772,7 @@ public class QuotesActivity extends Activity {
         s.style = look.style; s.font = look.font; s.card = look.card; s.motion = look.motion; s.reveal = look.reveal;
         s.seconds = look.seconds; s.textScale = look.textScale; s.dark = look.dark; s.bw = look.bw; s.showSource = look.showSource;
         s.text = look.text; s.person = look.person; s.source = look.source; s.lang = look.lang; s.handle = look.handle;
-        s.photo = look.photo; s.fx = look.fx; s.fy = look.fy;
+        s.photo = look.photo; s.fx = look.fx; s.fy = look.fy; s.scene = look.scene;
         return s;
     }
 
@@ -1037,7 +1063,7 @@ public class QuotesActivity extends Activity {
                 Uri u = QuoteVideo.make(this, s, f -> ui.post(() -> bar.setProgress(Math.round(f * 1000))));
                 long secs = (System.currentTimeMillis() - t0) / 1000;
                 String title = QuoteSource.title(q);
-                String desc = QuoteSource.description(q) + (photoCredit.isEmpty() ? "" : "\n\nPhoto: " + photoCredit);
+                String desc = QuoteSource.description(q) + (photoCredit.isEmpty() || s.style == 5 ? "" : "\n\nPhoto: " + photoCredit);
                 Prefs.setLast(this, SEC, System.currentTimeMillis());
                 addHistory(q, u, title, desc);
                 seen.add(QuoteSource.norm(q.text));

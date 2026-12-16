@@ -33,7 +33,8 @@ import java.util.Random;
 final class QuoteRenderer {
     /** Everything the person can choose on the design screen. */
     static final class Look {
-        int style = 0;            // 0 card, 1 photo + text, 2 cinematic, 3 classic paper, 4 dark
+        int style = 0;            // 0 card, 1 photo + text, 2 cinematic, 3 classic paper, 4 dark, 5 moving scene
+        int scene = 0;            // which moving scene (style 5), see Scene.NAMES
         int font = -1;            // -1 = the style's own font
         int card = 0;             // card colour (style 0)
         int motion = 0;           // 0 slow zoom in, 1 slow zoom out, 2 still
@@ -54,15 +55,15 @@ final class QuoteRenderer {
         }
     }
 
-    static final String[] STYLE_NAMES = {"بطاقة", "صورة ونص", "سينمائي", "كلاسيك", "أسود"};
-    static final String[] FONT_AR = {"نسخ", "أميري", "مرقزي", "المسيري", "المراعي", "تجوّل", "القاهرة", "رقعة"};
+    static final String[] STYLE_NAMES = {"بطاقة", "صورة ونص", "سينمائي", "كلاسيك", "أسود", "مشاهد متحركة"};
+    static final String[] FONT_AR = {"نسخ", "أميري", "مرقزي", "المسيري", "المراعي", "تجوّل", "القاهرة", "رقعة", "نسخ خفيف"};
     static final String[] FONT_AR_SPEC = {"NotoNaskhArabic.ttf:700", "Amiri-Bold.ttf", "MarkaziText.ttf:700", "ElMessiri.ttf:600",
-            "Almarai-Bold.ttf", "Tajawal-Bold.ttf", "Cairo.ttf:700", "ArefRuqaa-Bold.ttf"};
-    static final String[] FONT_EN = {"Baskerville", "Playfair", "DM Serif", "Lora", "Oswald", "Cairo"};
+            "Almarai-Bold.ttf", "Tajawal-Bold.ttf", "Cairo.ttf:700", "ArefRuqaa-Bold.ttf", "NotoNaskhArabic.ttf:500"};
+    static final String[] FONT_EN = {"Baskerville", "Playfair", "DM Serif", "Lora", "Oswald", "Cairo", "Baskerville خفيف"};
     static final String[] FONT_EN_SPEC = {"LibreBaskerville.ttf:700", "PlayfairDisplay.ttf:700", "DMSerifDisplay-Regular.ttf",
-            "Lora.ttf:600", "Oswald.ttf:500", "Cairo.ttf:700"};
+            "Lora.ttf:600", "Oswald.ttf:500", "Cairo.ttf:700", "LibreBaskerville.ttf:400"};
     /** The style's own font: {arabic, english}. */
-    static final int[][] STYLE_FONT = {{0, 3}, {1, 0}, {3, 1}, {1, 1}, {4, 2}};
+    static final int[][] STYLE_FONT = {{0, 3}, {1, 0}, {3, 1}, {1, 1}, {4, 2}, {8, 6}};
     static final String[] CARD_NAMES = {"بيج", "أبيض", "أسود", "زجاج"};
     static final int[] CARD_BG = {0xFFEBE1C9, 0xFFF7F5F0, 0xE6121214, 0xD9FFFFFF};
     static final int[] CARD_TXT = {0xFF1E1B16, 0xFF141414, 0xFFF4F0E8, 0xFF141414};
@@ -93,6 +94,7 @@ final class QuoteRenderer {
     private StaticLayout nameL, sourceL, markL;
     private float markX, markY;
     private RectF card;
+    private Scene scene;                 // style 5
     private int textColor;
     private float animEnd;
 
@@ -103,6 +105,7 @@ final class QuoteRenderer {
         this.H = h;
         this.S = w / LW;
         this.LH = h / S;
+        if (k.style == 5) scene = new Scene(k.scene, LW, LH, Math.abs((k.text + k.person).hashCode()));
         layout();
         preparePhoto();
         base = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
@@ -119,6 +122,7 @@ final class QuoteRenderer {
         if (base != null) base.recycle();
         if (top != null) top.recycle();
         if (pic != null) pic.recycle();
+        if (scene != null) scene.release();
     }
 
     float duration() { return k.durationSec(); }
@@ -128,6 +132,12 @@ final class QuoteRenderer {
         boolean covered = pic != null && boxClip == null && box.left <= 0 && box.top <= 0 && box.right >= LW && box.bottom >= LH;
         if (!covered) cv.drawBitmap(base, 0, 0, null);
         drawPhoto(cv, t);
+        if (scene != null) {   // the moving part of the scene (snow, flame, rain…)
+            cv.save();
+            cv.scale(S, S);
+            scene.drawFrame(cv, t);
+            cv.restore();
+        }
         if (t >= animEnd || k.reveal == 2) {
             cv.drawBitmap(top, 0, 0, null);
         } else {
@@ -283,6 +293,20 @@ final class QuoteRenderer {
                 nameL = make(ar ? name : name.toUpperCase(), np, tw, center, ar, 1f);
                 break;
             }
+            case 5: {   // a moving scene, the quote calm and centred, a small ornament above it
+                boolean lightScene = scene.light();
+                textColor = lightScene ? 0xFF2B2622 : 0xFFF2EBDD;
+                int tw = 860;
+                textX = 110;
+                main = fit(tp, ar ? 62 : 58, 36, tw, 620, center, spacing);
+                float mid = LH * scene.textY();
+                textTop = Math.max(300, Math.min(bottomSafe - main.getHeight() - 140, mid - main.getHeight() / 2f));
+                np.setTypeface(ar ? font(c, "NotoNaskhArabic.ttf:500") : font(c, "LibreBaskerville.ttf:400"));
+                np.setTextSize(ar ? 40 : 40);
+                np.setColor(lightScene ? 0xFF3A332D : 0xFFE6DCCB);
+                nameL = make((ar ? "— " : "-") + name, np, tw, center, ar, 1f);
+                break;
+            }
             default: {  // card over a full photo (the most common look)
                 box = new RectF(0, 0, LW, LH);
                 int cw = 940, pad = 56;
@@ -316,6 +340,7 @@ final class QuoteRenderer {
         float textBottom = textTop + main.getHeight();
         nameX = textX;
         if (k.style == 2 || k.style == 4) nameY = textBottom + 90;
+        else if (k.style == 5) nameY = textBottom + 40;
         else if (k.style == 3) nameY = textBottom + 50;
         else nameY = textBottom + (k.style == 1 ? 40 : 34);
         if (!src.isEmpty()) {
@@ -407,6 +432,7 @@ final class QuoteRenderer {
     /** Under the photo: plain colours, paper, panels. */
     private void drawBase(Canvas cv) {
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        if (scene != null) { scene.drawStatic(cv); return; }
         switch (k.style) {
             case 1:
                 cv.drawColor(0xFFEDECE8);
@@ -531,6 +557,19 @@ final class QuoteRenderer {
             }
         }
 
+        if (k.style == 5 && !lines.isEmpty()) {   // a small ornament above the quote
+            float a = still ? 1 : smooth((t - 0.1f) / 0.6f);
+            Paint o = new Paint(Paint.ANTI_ALIAS_FLAG);
+            o.setColor(Ui.alpha(textColor, 0.75f * a));
+            o.setStrokeWidth(2.2f);
+            float oy = lineY.get(0) - 40, cx = LW / 2;
+            cv.drawLine(cx - 70, oy, cx - 16, oy, o);
+            cv.drawLine(cx + 16, oy, cx + 70, oy, o);
+            Path d = new Path();
+            d.moveTo(cx, oy - 9); d.lineTo(cx + 8, oy); d.lineTo(cx, oy + 9); d.lineTo(cx - 8, oy); d.close();
+            cv.drawPath(d, o);
+        }
+
         // the quote, one line at a time
         float cardDy = k.style == 0 ? (1 - cardIn) * 70 : 0;
         for (int i = 0; i < lines.size(); i++) {
@@ -540,7 +579,8 @@ final class QuoteRenderer {
             TextPaint tp = l.getPaint();
             tp.setColor(textColor);
             tp.setAlpha(Math.round(255 * a));
-            if (k.style == 2) tp.setShadowLayer(18, 0, 4, Ui.alpha(0xFF000000, 0.7f * a));
+            if (k.style == 2 || (k.style == 5 && !scene.light())) tp.setShadowLayer(18, 0, 4, Ui.alpha(0xFF000000, 0.7f * a));
+            else if (k.style == 5) tp.setShadowLayer(14, 0, 0, Ui.alpha(0xFFFFFFFF, 0.55f * a));   // a soft halo on light scenes
             else tp.clearShadowLayer();
             cv.save();
             cv.translate(textX, lineY.get(i) + (1 - a) * 26 + cardDy);

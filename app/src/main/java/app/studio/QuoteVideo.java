@@ -34,7 +34,7 @@ final class QuoteVideo {
             frame = Bitmap.createBitmap(enc.width, enc.height, Bitmap.Config.ARGB_8888);
             Canvas cv = new Canvas(frame);
             int n = Math.round(r.duration() * QuoteRenderer.FPS);
-            boolean still = look.motion == 2;
+            boolean still = look.motion == 2 && look.style != 5;   // moving scenes always move
             for (int i = 0; i < n; i++) {
                 if (Thread.currentThread().isInterrupted()) throw new InterruptedException();
                 float t = i / (float) QuoteRenderer.FPS;
