@@ -1,10 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <!-- four rounded tiles: one per section -->
-    <path android:fillColor="#E8B86D" android:pathData="M37,34h14v17h-17v-14a3,3 0 0 1 3,-3z" />
-    <path android:fillColor="#F2EEE6" android:pathData="M57,34h14a3,3 0 0 1 3,3v14h-17z" />
-    <path android:fillColor="#F2EEE6" android:pathData="M34,57h17v17h-14a3,3 0 0 1 -3,-3z" />
-    <path android:fillColor="#E8B86D" android:fillAlpha="0.55" android:pathData="M57,57h17v14a3,3 0 0 1 -3,3h-14z" />
+    <!-- a ring with one dot per section, around a gold play button -->
+    <path android:pathData="M27,54a27,27 0 1,0 54,0a27,27 0 1,0 -54,0"
+        android:strokeColor="#29FFFFFF" android:strokeWidth="2" android:fillColor="#00000000" />
+    <path android:pathData="M47,41L47,67L69,54Z" android:strokeWidth="7" android:strokeLineJoin="round">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="44" android:startY="38" android:endX="72" android:endY="70">
+                <item android:offset="0" android:color="#FFFBE3A6" />
+                <item android:offset="1" android:color="#FFD99A45" />
+            </gradient>
+        </aapt:attr>
+        <aapt:attr name="android:strokeColor">
+            <gradient android:type="linear" android:startX="44" android:startY="38" android:endX="72" android:endY="70">
+                <item android:offset="0" android:color="#FFFBE3A6" />
+                <item android:offset="1" android:color="#FFD99A45" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:fillColor="#FFE8B86D" android:pathData="M69.3,34.9a3.8,3.8 0 1,0 7.6,0a3.8,3.8 0 1,0 -7.6,0z" />
+    <path android:fillColor="#FFFF7A6B" android:pathData="M31.1,34.9a3.8,3.8 0 1,0 7.6,0a3.8,3.8 0 1,0 -7.6,0z" />
+    <path android:fillColor="#FF63D69A" android:pathData="M31.1,73.1a3.8,3.8 0 1,0 7.6,0a3.8,3.8 0 1,0 -7.6,0z" />
+    <path android:fillColor="#FF8FB4FF" android:pathData="M69.3,73.1a3.8,3.8 0 1,0 7.6,0a3.8,3.8 0 1,0 -7.6,0z" />
 </vector>

@@ -31,8 +31,9 @@ public class HubActivity extends Activity {
     static final String[] SUBS = {"اقتباس عربي أو إنجليزي فوق صورة قائله", "فيديو من عنوان أو حدث", "إحصائيات، كويز، أهداف", "شعر، قرآن، حديث، قصص"};
     static final String[] GLYPHS = {"”", "▶", "⚽", "بيت"};
     static final int[] TINTS = {0xFFE8B86D, 0xFFFF7A6B, 0xFF63D69A, 0xFF8FB4FF};
-    /** The section's older stand-alone app, opened until the section is moved inside Studio. */
-    static final String[] PKG = {null, "app.reel.shorts", "app.kora.shorts", "app.bayt.poetry"};
+    /** Every section lives inside Studio. */
+    static final Class<?>[] SCREEN = {QuotesActivity.class, app.studio.reel.MainActivity.class,
+            app.studio.kora.MainActivity.class, app.studio.bayt.MainActivity.class};
     static final String[] FOLDER = {"Studio/Quotes", "Reel", "Kora", "Bayt"};
 
     private final ExecutorService ex = Executors.newSingleThreadExecutor();
@@ -86,9 +87,6 @@ public class HubActivity extends Activity {
             Ui.margins(this, line, 0, r == 0 ? 22 : 12, 0, 0);
         }
 
-        TextView note = Ui.text(this, "Reel وكورة وبيت بيفتحوا تطبيقاتهم الحالية لحد ما ينتقلوا جوه Studio واحد ورا التاني.", 12, Ui.MUTE, false);
-        col.addView(note);
-        Ui.margins(this, note, 4, 18, 4, 0);
     }
 
     private View tile(int i) {
@@ -119,16 +117,7 @@ public class HubActivity extends Activity {
     }
 
     private void open(int i) {
-        if (i == 0) {
-            startActivity(new Intent(this, QuotesActivity.class));
-            return;
-        }
-        Intent l = getPackageManager().getLaunchIntentForPackage(PKG[i]);
-        if (l == null) {
-            Toast.makeText(this, "تطبيق " + NAMES[i] + " مش متسطّب على الجهاز ده لسه.", Toast.LENGTH_LONG).show();
-            return;
-        }
-        startActivity(l);
+        startActivity(new Intent(this, SCREEN[i]));
     }
 
     @Override

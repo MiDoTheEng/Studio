@@ -3,16 +3,9 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- only to show when the last Reel / Kora / Bayt video was made (their videos live in Movies/…) -->
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
-
-    <queries>
-        <package android:name="app.reel.shorts" />
-        <package android:name="app.kora.shorts" />
-        <package android:name="app.bayt.poetry" />
-        <intent>
-            <action android:name="android.intent.action.SEND" />
-            <data android:mimeType="video/mp4" />
-        </intent>
-    </queries>
+    <!-- Bayt's optional daily reminder -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
         android:label="Studio"
@@ -44,5 +37,46 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
+        <!-- Reel: a title or event → script → video -->
+        <activity
+            android:name=".reel.MainActivity"
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode|keyboardHidden|keyboard|density">
+            <intent-filter android:label="Studio · Reel">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+        <!-- Kora: football stats, quizzes, goals -->
+        <activity
+            android:name=".kora.MainActivity"
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode|keyboardHidden|keyboard|density">
+            <intent-filter android:label="Studio · كورة">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+        <!-- Bayt: poetry, Quran, hadith, stories -->
+        <activity
+            android:name=".bayt.MainActivity"
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode|keyboardHidden|keyboard|density">
+            <intent-filter android:label="Studio · بيت">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+        <receiver android:name=".bayt.DailyReminder" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>
