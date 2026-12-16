@@ -8,4 +8,9 @@
         <item name="android:navigationBarColor">@color/bg</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>
+    <!-- the posting-schedule section keeps its light paper look -->
+    <style name="Theme.Slot" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:windowBackground">@color/paper</item>
+    </style>
 </resources>

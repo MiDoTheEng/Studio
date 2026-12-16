@@ -27,18 +27,18 @@ import java.util.concurrent.Executors;
 
 /** The first screen: one tile per section, each showing when it last made a video. */
 public class HubActivity extends Activity {
-    static final String[] NAMES = {"اقتباسات", "Reel", "كورة", "بيت"};
-    static final String[] SUBS = {"اقتباس عربي أو إنجليزي فوق صورة قائله", "فيديو من عنوان أو حدث", "أرقام وكويز", "شعر، قرآن، حديث، قصص"};
-    static final String[] GLYPHS = {"”", "▶", "⚽", "بيت"};
-    static final int[] TINTS = {0xFFE8B86D, 0xFFFF7A6B, 0xFF63D69A, 0xFF8FB4FF};
+    static final String[] NAMES = {"اقتباسات", "Reel", "كورة", "بيت", "مواعيد النشر"};
+    static final String[] SUBS = {"اقتباس عربي أو إنجليزي فوق صورة قائله", "فيديو من عنوان أو حدث", "أرقام وكويز", "شعر، قرآن، حديث، قصص", "تذكير بمواعيد نشر الشورتس وعدد المشتركين"};
+    static final String[] GLYPHS = {"”", "▶", "⚽", "بيت", "\u23F0"};
+    static final int[] TINTS = {0xFFE8B86D, 0xFFFF7A6B, 0xFF63D69A, 0xFF8FB4FF, 0xFFE07AD6};
     /** Every section lives inside Studio. */
     static final Class<?>[] SCREEN = {QuotesActivity.class, app.studio.reel.MainActivity.class,
-            app.studio.kora.MainActivity.class, app.studio.bayt.MainActivity.class};
+            app.studio.kora.MainActivity.class, app.studio.bayt.MainActivity.class, app.studio.slot.MainActivity.class};
     static final String[] FOLDER = {"Studio/Quotes", "Reel", "Kora", "Bayt"};
 
     private final ExecutorService ex = Executors.newSingleThreadExecutor();
     private final Handler ui = new Handler(Looper.getMainLooper());
-    private final TextView[] lastViews = new TextView[4];
+    private final TextView[] lastViews = new TextView[5];
     private boolean askedPerm;
 
     @Override
@@ -86,6 +86,10 @@ public class HubActivity extends Activity {
             col.addView(line);
             Ui.margins(this, line, 0, r == 0 ? 22 : 12, 0, 0);
         }
+        // posting schedule: one wide tile under the four video sections
+        View slot = tile(4);
+        col.addView(slot, new LinearLayout.LayoutParams(-1, Ui.dp(this, 150)));
+        Ui.margins(this, slot, 0, 12, 0, 0);
 
     }
 
@@ -98,9 +102,9 @@ public class HubActivity extends Activity {
         g.setStroke(Ui.dp(this, 1), Ui.alpha(TINTS[i], 0.35f));
         Ui.pressable(this, t, g);
 
-        TextView glyph = Ui.text(this, GLYPHS[i], i == 0 ? 64 : (i == 3 ? 30 : 34), TINTS[i], true);
+        TextView glyph = Ui.text(this, GLYPHS[i], i == 0 ? 64 : (i == 3 ? 30 : i == 4 ? 26 : 34), TINTS[i], true);
         glyph.setIncludeFontPadding(false);
-        LinearLayout.LayoutParams gl = Ui.lp(ViewGroup.LayoutParams.WRAP_CONTENT, Ui.dp(this, 62));
+        LinearLayout.LayoutParams gl = Ui.lp(ViewGroup.LayoutParams.WRAP_CONTENT, Ui.dp(this, i == 4 ? 40 : 62));
         t.addView(glyph, gl);
         View spacer = new View(this);
         t.addView(spacer, new LinearLayout.LayoutParams(1, 0, 1));
@@ -123,11 +127,13 @@ public class HubActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (!askedPerm && checkSelfPermission(Manifest.permission.READ_MEDIA_VIDEO) != PackageManager.PERMISSION_GRANTED
-                && !Prefs.p(this).getBoolean("askedVideoPerm", false)) {
+        if (!askedPerm && !Prefs.p(this).getBoolean("askedPerms2", false)
+                && (checkSelfPermission(Manifest.permission.READ_MEDIA_VIDEO) != PackageManager.PERMISSION_GRANTED
+                    || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)) {
             askedPerm = true;
-            Prefs.p(this).edit().putBoolean("askedVideoPerm", true).apply();
-            requestPermissions(new String[]{Manifest.permission.READ_MEDIA_VIDEO}, 1);
+            Prefs.p(this).edit().putBoolean("askedPerms2", true).apply();
+            // notifications: Studio itself reminds you when it's time to post
+            requestPermissions(new String[]{Manifest.permission.READ_MEDIA_VIDEO, Manifest.permission.POST_NOTIFICATIONS}, 1);
         }
         refreshLast();
     }
@@ -140,6 +146,7 @@ public class HubActivity extends Activity {
     /** Studio's own record, or the newest video in that section's Movies folder, whichever is later. */
     private void refreshLast() {
         long[] own = new long[4];
+        lastViews[4].setText(nextSlot());
         for (int i = 0; i < 4; i++) {
             own[i] = Prefs.last(this, Prefs.SECTIONS[i]);
             lastViews[i].setText(Ui.ago(own[i]));
@@ -151,8 +158,26 @@ public class HubActivity extends Activity {
                 if (i > 0 && !canRead) continue;
                 t[i] = Math.max(t[i], newest(FOLDER[i]));
             }
+            // keep the next posting reminder armed (one alarm, no background service)
+            try { app.studio.slot.Reminders.INSTANCE.reschedule(this); } catch (Throwable ignored) { }
             ui.post(() -> { for (int i = 0; i < 4; i++) lastViews[i].setText(Ui.ago(t[i])); });
         });
+    }
+
+    /** "Next reminder: Thursday 8:30 pm", from the posting schedule. */
+    private String nextSlot() {
+        try {
+            app.studio.slot.Store.INSTANCE.load(this);
+            Long t = app.studio.slot.Store.INSTANCE.nextAfter(java.time.LocalDateTime.now());
+            if (t == null) return "ضيف قنواتك ومواعيدها وهيفكّرك بنفسه";
+            java.time.ZonedDateTime z = java.time.Instant.ofEpochMilli(t).atZone(java.time.ZoneId.systemDefault());
+            String day = z.toLocalDate().equals(java.time.LocalDate.now()) ? "النهارده"
+                    : z.toLocalDate().equals(java.time.LocalDate.now().plusDays(1)) ? "بكرة"
+                    : z.getDayOfWeek().getDisplayName(java.time.format.TextStyle.FULL, new java.util.Locale("ar"));
+            return "التذكير الجاي: " + day + " " + z.format(java.time.format.DateTimeFormatter.ofPattern("h:mm a", new java.util.Locale("ar")));
+        } catch (Throwable e) {
+            return "";
+        }
     }
 
     private long newest(String folder) {

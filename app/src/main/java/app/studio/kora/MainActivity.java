@@ -124,8 +124,8 @@ public class MainActivity extends Activity {
     private void showHome() {
         screen = "home";
         if (prod == null) getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        if (Prefs.s(this, Prefs.SECTION).equals("goal")) Prefs.put(this, Prefs.SECTION, "stats");   // Studio: no goal drawings
         String sec = Prefs.s(this, Prefs.SECTION);
-        if (sec.equals("goal")) { sec = "stats"; Prefs.put(this, Prefs.SECTION, sec); }   // Studio: no goal drawings
         LinearLayout col = page("كورة · Kora", true);
         if (Prefs.s(this, Prefs.GEM_KEY).isEmpty()) {
             TextView w = label("محتاج مفتاح Gemini — حطه من شاشة Studio الأولى (مفاتيح API).", 14, AMBER);
