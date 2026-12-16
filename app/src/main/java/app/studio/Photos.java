@@ -170,7 +170,7 @@ final class Photos {
                 if (p == null) continue;
                 String t = pg.optString("title").toLowerCase(Locale.ROOT);
                 if (t.matches(".*(signature|autograph|grave|tomb|house|museum|stamp|plaque|monument|street|map|coin|letter|manuscript|book|cover).*")) continue;
-                if (t.matches(".*(portrait|painting|perov|photo|\d{4}).*")) out.add(p); else rest.add(p);
+                if (t.matches(".*(portrait|painting|perov|photo|\\d{4}).*")) out.add(p); else rest.add(p);
             }
         } catch (Exception ignored) { }
         out.addAll(rest);
