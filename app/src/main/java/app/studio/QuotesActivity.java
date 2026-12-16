@@ -553,7 +553,12 @@ public class QuotesActivity extends Activity {
         col.addView(photoStatus);
         photoStrip = Ui.row(this);
         photoStrip.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 4));
-        col.addView(Ui.strip(this, photoStrip));
+        photoScroll = Ui.strip(this, photoStrip);
+        col.addView(photoScroll);
+        // a clear upload button, always visible (also before the search finishes)
+        TextView upBtn = Ui.button(this, "\uD83D\uDCF7  ارفع صورة من الموبايل", false, v -> pickImage());
+        col.addView(upBtn);
+        Ui.margins(this, upBtn, 0, 8, 0, 0);
         LinearLayout ps = Ui.row(this);
         EditText pq = Ui.field(this, "دوّر على صورة… (اسم، مكان، لوحة)", 1);
         pq.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
@@ -633,6 +638,8 @@ public class QuotesActivity extends Activity {
         root.addView(make, mlp);
 
         refresh();
+        stripToStart = true;
+        buildStrip();
         findPhotos();
     }
 
@@ -797,6 +804,7 @@ public class QuotesActivity extends Activity {
         for (Photos.Photo p : r) if (p.key.isEmpty() || keys.add(p.key)) list.add(p);
         photos = list;
         photoPick = -1;
+        stripToStart = true;
         if (chosen != null) {
             for (int i = 0; i < list.size(); i++) {
                 Photos.Photo p = list.get(i);
@@ -813,7 +821,14 @@ public class QuotesActivity extends Activity {
         if (auto && chosen == null && !list.isEmpty()) choosePhoto(0);
     }
 
+    private android.widget.HorizontalScrollView photoScroll;
+    private boolean stripToStart = true;
+
     private void buildStrip() {
+        // right-to-left: show the strip from its start (the right side), where the upload tile and the author's photos
+        // are — only when new results arrive, never when you just pick a photo (the strip stays where you left it)
+        if (stripToStart && photoScroll != null) photoScroll.post(() -> photoScroll.fullScroll(View.FOCUS_RIGHT));
+        stripToStart = false;
         photoStrip.removeAllViews();
         int sz = Ui.dp(this, 74), h = Ui.dp(this, 104);
         // upload
