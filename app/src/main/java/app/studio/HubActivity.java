@@ -55,7 +55,7 @@ public class HubActivity extends Activity {
         ScrollView sv = new ScrollView(this);
         LinearLayout col = Ui.col(this);
         int p = Ui.dp(this, 20);
-        col.setPadding(p, p, p, p);
+        col.setPadding(p, p, p, Ui.dp(this, 48));
         sv.addView(col);
         root.addView(sv);
         setContentView(root);
@@ -79,7 +79,8 @@ public class HubActivity extends Activity {
             for (int k = 0; k < 2; k++) {
                 int i = r * 2 + k;
                 View t = tile(i);
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, Ui.dp(this, 210), 1);
+                // tiles size themselves to their text (no cut-off lines with large fonts); the row makes both equal
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1);
                 if (k == 0) lp.setMarginEnd(gap);
                 line.addView(t, lp);
             }
@@ -88,7 +89,7 @@ public class HubActivity extends Activity {
         }
         // posting schedule: one wide tile under the four video sections
         View slot = tile(4);
-        col.addView(slot, new LinearLayout.LayoutParams(-1, Ui.dp(this, 150)));
+        col.addView(slot, new LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT));
         Ui.margins(this, slot, 0, 12, 0, 0);
 
     }
@@ -106,8 +107,9 @@ public class HubActivity extends Activity {
         glyph.setIncludeFontPadding(false);
         LinearLayout.LayoutParams gl = Ui.lp(ViewGroup.LayoutParams.WRAP_CONTENT, Ui.dp(this, i == 4 ? 40 : 62));
         t.addView(glyph, gl);
+        t.setMinimumHeight(Ui.dp(this, i == 4 ? 0 : 200));
         View spacer = new View(this);
-        t.addView(spacer, new LinearLayout.LayoutParams(1, 0, 1));
+        t.addView(spacer, new LinearLayout.LayoutParams(1, Ui.dp(this, i == 4 ? 4 : 10)));
         t.addView(Ui.text(this, NAMES[i], 20, Ui.TXT, true));
         TextView sub = Ui.text(this, SUBS[i], 12, Ui.MUTE, false);
         sub.setMaxLines(2);
