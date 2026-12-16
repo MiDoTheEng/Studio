@@ -242,8 +242,6 @@ public class MainActivity extends Activity {
         }));
         gap(col, 10);
         LinearLayout row = row();
-        row.addView(weight(btn("History", false, v -> showLibrary())));
-        gapH(row, 10);
         row.addView(weight(btn("Clear", false, v -> {
             Prefs.put(this, Prefs.DRAFT, "");
             Prefs.put(this, Prefs.DRAFT_POET, "");
@@ -457,8 +455,7 @@ public class MainActivity extends Activity {
             startGenerate();
         }));
         gap(col, 10);
-        col.addView(btn("History", false, v -> showLibrary()));
-        gap(col, 14);
+        gap(col, 4);
         LinearLayout note = card();
         note.addView(label("Post these on your separate Quran channel, not the poetry channel, so the poetry channel's monetization stays safe.", 13, MUTE));
         col.addView(note);
@@ -1861,6 +1858,14 @@ public class MainActivity extends Activity {
     private ScrollView curScroll;
     private String curKey = "";
 
+    /** Which of the three Studio steps this screen is (0 = none). */
+    private int studioStep() {
+        if (screen.equals("compose")) return 1;
+        if (screen.endsWith("review")) return 2;
+        if (screen.equals("progress") || screen.startsWith("result")) return 3;
+        return 0;
+    }
+
     private LinearLayout page(String title, boolean settingsButton) {
         // refreshing the same screen (next photo, a choice…) keeps the scroll position instead of jumping to the top
         String key = screen + "|" + title + "|" + Prefs.s(this, Prefs.MODE, "");
@@ -1902,7 +1907,7 @@ public class MainActivity extends Activity {
         TextView t = label(title, 24, GOLD);
         t.setTypeface(Typeface.create(Typeface.SERIF, Typeface.BOLD));
         head.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
-        if (settingsButton) {
+        if (false && settingsButton) {   // Studio: settings sit in the shared top bar
             TextView gear = label("⚙", 26, GOLD);
             gear.setPadding(dp(12), 0, 0, 0);
             gear.setOnClickListener(v -> showSettings());
@@ -1910,6 +1915,10 @@ public class MainActivity extends Activity {
         }
         col.addView(head);
         gap(col, 12);
+        // the same top in every Studio section: history and settings in one place, and the three steps
+        if (!screen.equals("progress"))
+            col.addView(app.studio.Steps.top(this, studioStep(), screen.equals("library") ? null : this::showLibrary,
+                    screen.equals("settings") ? null : this::showSettings));
         return col;
     }
 

@@ -266,11 +266,7 @@ public class MainActivity extends Activity {
             plan(sec, q);
         }));
         gap(col, 18);
-        LinearLayout r2 = row();
-        r2.addView(weight(btn("فيديوهاتي", false, v -> showHistory())));
-        gapH(r2, 8);
-        r2.addView(weight(btn("الإعدادات", false, v -> showSettings())));
-        col.addView(r2);
+        // history and settings are at the top, like every section
         gap(col, 16);
         // the font of the titles and the opening of the videos
         LinearLayout fc = card();
@@ -914,6 +910,16 @@ public class MainActivity extends Activity {
     private ScrollView curScroll;
     private String curScreen = "";
 
+    /** Which of the three Studio steps this screen is (0 = none). */
+    private int studioStep() {
+        switch (screen) {
+            case "home": return 1;
+            case "review": return 2;
+            case "progress": return 3;
+            default: return screen.startsWith("result") ? 3 : 0;
+        }
+    }
+
     private LinearLayout page(String title, boolean settingsButton) {
         // refreshing the same screen (next photo, a choice…) keeps the scroll position instead of jumping to the top
         final int keepY = curScroll != null && curScreen.equals(screen) ? curScroll.getScrollY() : 0;
@@ -950,7 +956,7 @@ public class MainActivity extends Activity {
         }
         TextView t = label(title, 26, ACC, head);
         hd.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
-        if (settingsButton) {
+        if (false && settingsButton) {   // Studio: settings sit in the shared top bar
             TextView gear = label("⚙", 26, ACC);
             gear.setPadding(dp(12), 0, dp(12), 0);
             gear.setOnClickListener(v -> showSettings());
@@ -958,6 +964,10 @@ public class MainActivity extends Activity {
         }
         col.addView(hd);
         gap(col, 12);
+        // the same top in every Studio section: history and settings in one place, and the three steps
+        if (!screen.equals("progress"))
+            col.addView(app.studio.Steps.top(this, studioStep(), screen.equals("history") ? null : this::showHistory,
+                    screen.equals("settings") ? null : this::showSettings));
         return col;
     }
 

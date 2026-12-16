@@ -147,6 +147,9 @@ public class QuotesActivity extends Activity {
         bar.addView(back);
         bar.addView(Ui.text(this, title, 22, Ui.TXT, true), Ui.weight(1));
         col.addView(bar);
+        // the same top as every section: history, settings and the three steps
+        int step = screen.equals("list") ? 1 : screen.equals("design") ? 2 : 0;
+        col.addView(Steps.top(this, step, screen.equals("history") ? null : this::showHistory, this::showSettings));
         return col;
     }
 
@@ -173,11 +176,6 @@ public class QuotesActivity extends Activity {
         e.setOnClickListener(v -> setLang("en", a, e));
         langs.addView(a);
         langs.addView(e);
-        View sp = new View(this);
-        langs.addView(sp, Ui.weight(1));
-        int made = hist().length();
-        TextView hb = Ui.chip(this, "\u23F2  السجل" + (made > 0 ? " (" + made + ")" : ""), false, v -> showHistory());
-        langs.addView(hb);
         col.addView(langs);
         Ui.margins(this, langs, 0, 8, 0, 0);
 
@@ -419,6 +417,37 @@ public class QuotesActivity extends Activity {
             for (int i = 0; i < h.length() && out.length() < 30; i++) out.put(h.get(i));
             Prefs.put(this, "q_hist", out.toString());
         } catch (Exception ignored) { }
+    }
+
+    /** This section's settings: the channel name on the videos and the Gemini key for new quotes. */
+    private void showSettings() {
+        LinearLayout box = Ui.col(this);
+        box.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        box.setPadding(Ui.dp(this, 20), Ui.dp(this, 8), Ui.dp(this, 20), 0);
+        box.addView(Ui.text(this, "اسم القناة على الفيديو (اختياري)", 13, Ui.MUTE, false));
+        EditText h = Ui.field(this, "مثلاً: KNOWLEDGE BNK", 1);
+        h.setText(Prefs.s(this, "q_handle", ""));
+        box.addView(h);
+        TextView kl = Ui.text(this, "مفتاح Gemini (لزرار «جديد بالذكاء» بس)", 13, Ui.MUTE, false);
+        box.addView(kl);
+        Ui.margins(this, kl, 0, 14, 0, 4);
+        EditText k = Ui.field(this, "AIza…", 1);
+        k.setText(Prefs.key(this, SEC));
+        k.setTextDirection(View.TEXT_DIRECTION_LTR);
+        box.addView(k);
+        AlertDialog d = new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+                .setTitle("إعدادات الاقتباسات")
+                .setView(box)
+                .setPositiveButton("حفظ", (x, y) -> {
+                    Prefs.put(this, "q_handle", h.getText().toString());
+                    Prefs.setKey(this, SEC, k.getText().toString());
+                    look.handle = Prefs.s(this, "q_handle", "");
+                    toast("اتحفظ");
+                })
+                .setNegativeButton("إلغاء", null)
+                .create();
+        d.show();
+        d.getWindow().setBackgroundDrawable(Ui.round(this, Ui.CARD, 20));
     }
 
     /** The videos made in this section, on their own screen. */
