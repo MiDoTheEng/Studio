@@ -636,7 +636,7 @@ public class QuotesActivity extends Activity {
         LinearLayout cs = Ui.row(this);
         EditText cq = Ui.field(this, "دوّر على فيديو خلفية… (snow, rain, sea)", 1);
         cq.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
-        Runnable cSearch = () -> { String q = cq.getText().toString().trim(); if (!q.isEmpty()) loadClips(q, 1); };
+        Runnable cSearch = () -> { String cqs = cq.getText().toString().trim(); if (!cqs.isEmpty()) loadClips(cqs, 1); };
         cq.setOnEditorActionListener((v, id, ev) -> { cSearch.run(); return true; });
         cs.addView(cq, Ui.weight(1));
         TextView cgo = Ui.button(this, "بحث", false, v -> cSearch.run());
