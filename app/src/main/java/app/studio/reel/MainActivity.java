@@ -1951,6 +1951,7 @@ public class MainActivity extends Activity {
         root.removeAllViews();
         ScrollView sv = new ScrollView(this);
         curScroll = sv;
+        app.studio.Scroll.keep(sv, "reel|" + screen + "|" + title);   // never jump to the top
         sv.setFillViewport(true);
         if (keepY > 0) sv.getViewTreeObserver().addOnGlobalLayoutListener(new android.view.ViewTreeObserver.OnGlobalLayoutListener() {
             int tries = 0;

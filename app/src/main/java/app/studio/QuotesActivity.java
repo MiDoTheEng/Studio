@@ -134,6 +134,7 @@ public class QuotesActivity extends Activity {
         root.removeAllViews();
         ScrollView sv = new ScrollView(this);
         sv.setFillViewport(true);
+        Scroll.keep(sv, "quotes|" + screen);   // never jump to the top
         LinearLayout col = Ui.col(this);
         int p = Ui.dp(this, 18);
         col.setPadding(p, Ui.dp(this, 8), p, Ui.dp(this, 110));
