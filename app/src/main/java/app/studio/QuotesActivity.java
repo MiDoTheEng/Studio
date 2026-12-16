@@ -1079,6 +1079,10 @@ public class QuotesActivity extends Activity {
         cr.addView(cd, cl);
         box.addView(cr);
         Ui.margins(this, cr, 0, 10, 0, 4);
+        // a picture of the finished quote, e.g. for X
+        TextView pic = Ui.button(this, "\uD83D\uDDBC  حفظ صورة (لـ X)", false, v -> Snap.open(this, u, "Quotes", title, true));
+        box.addView(pic);
+        Ui.margins(this, pic, 0, 0, 0, 4);
 
         AlertDialog d = new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
                 .setView(box)

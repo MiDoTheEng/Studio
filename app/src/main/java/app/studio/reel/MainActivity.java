@@ -1598,6 +1598,8 @@ public class MainActivity extends Activity {
         if (exists) {
             col.addView(btn("Share video", true, v -> shareVideo(uri, title, desc)));
             gap(col, 8);
+            col.addView(btn("\uD83D\uDDBC  حفظ صورة من الفيديو (لـ X)", false, v -> app.studio.Snap.open(this, uri, "Reel", title, false)));
+            gap(col, 8);
         }
         LinearLayout r1 = row();
         r1.addView(weight(btn("Copy title", false, v -> copy("Title", title))));
