@@ -213,6 +213,7 @@ final class Scene {
     private void forest(Canvas c) {
         fill(c, 0xFFC9C0B2, 0xFFD9CEBE);
         Random rnd = new Random(seed);
+        p.setMaskFilter(new android.graphics.BlurMaskFilter(2.5f, android.graphics.BlurMaskFilter.Blur.NORMAL));   // soft, like a photo
         // pines crowded to the upper left, darker in front
         for (int i = 0; i < 46; i++) {
             float x = -80 + rnd.nextFloat() * 760 * (1 - i / 80f);
@@ -235,15 +236,16 @@ final class Scene {
                 path.close();
                 c.drawPath(path, p);
             }
-            // snow resting on the branches
-            p.setColor(0x99E8ECEF);
-            for (int k = 0; k < 26; k++) {
-                float sy = top + h * rnd.nextFloat();
-                float half = w * (0.1f + 0.4f * (sy - top) / h);
+            // a little snow resting on the branches, only inside the tree
+            p.setColor(0x4DE8ECEF);
+            for (int k = 0; k < 14; k++) {
+                float sy = top + h * (0.15f + 0.8f * rnd.nextFloat());
+                float half = w * (0.18f + 0.82f * (sy - top) / h) / 2 * 0.7f;
                 float sx = x - half + rnd.nextFloat() * half * 2;
-                c.drawOval(new RectF(sx, sy, sx + 10 + rnd.nextFloat() * 18, sy + 3 + rnd.nextFloat() * 4), p);
+                c.drawOval(new RectF(sx, sy, sx + 6 + rnd.nextFloat() * 8, sy + 2 + rnd.nextFloat() * 2), p);
             }
         }
+        p.setMaskFilter(null);
         // the forest melts into warm fog: to the right and below
         p.setShader(new LinearGradient(W * 0.28f, H * 0.18f, W * 0.68f, H * 0.42f, 0x00D3C9BA, 0xFFD3C9BA, Shader.TileMode.CLAMP));
         c.drawRect(0, 0, W, H, p);
