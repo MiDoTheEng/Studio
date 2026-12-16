@@ -1126,6 +1126,7 @@ public class MainActivity extends Activity {
         gap(pc, 8);
         pc.addView(btn("▶  Listen & check the pronunciation", false, v -> hadithListen(st, results, false, false)));
         col.addView(pc);
+        pc.setVisibility(View.GONE);   // Studio: hadith videos are silent, nothing to listen to
 
         LinearLayout cap = card();
         cap.addView(label("YouTube title", 13, MUTE));
@@ -1381,7 +1382,7 @@ public class MainActivity extends Activity {
         bar.setMax(1000);
         col.addView(bar, new LinearLayout.LayoutParams(-1, dp(10)));
         gap(col, 8);
-        col.addView(label("Keep Bayt open while it works. The voice is cached, so a second look of the same poem costs nothing.", 13, MUTE));
+        col.addView(label("Keep Studio open while it works.", 13, MUTE));
         gap(col, 16);
         col.addView(btn("Cancel", false, v -> { if (gen != null) gen.cancelled = true; }));
 
@@ -1475,9 +1476,9 @@ public class MainActivity extends Activity {
         col.addView(cap);
 
         if (poem != null && poem.checked && !poem.verses.isEmpty()) {
-            col.addView(btn(poem.quote ? "Another look (new font and colours)" : fromHistory ? "Make it again (new look)" : "Another look (same voice, free)",
+            col.addView(btn(poem.quote ? "Another look (new font and colours)" : fromHistory ? "Make it again (new look)" : "Another look (free)",
                     false, v -> startGenerate()));
-            if ((!poem.isQuran() || poem.hadith) && !poem.quote) {
+            if (false) {   // Studio: no voice to record again
                 gap(col, 8);
                 col.addView(btn("Don't like how it's read? Record the voice again", false, v -> startGenerate(true)));
             }
@@ -1687,6 +1688,7 @@ public class MainActivity extends Activity {
         v1.addView(oneTakeCb);
         v1.addView(label("On by default: one continuous reading, no breaks between verses. Turn off to record verse by verse.", 12, MUTE));
         col.addView(v1);
+        v1.setVisibility(View.GONE);   // Studio: no voice
 
         LinearLayout g = card();
         g.addView(label("Gemini", 17, GOLD));
@@ -1713,6 +1715,7 @@ public class MainActivity extends Activity {
         EditText gText = plain("", Prefs.s(this, Prefs.GEM_TEXT_MODEL));
         g.addView(gText);
         col.addView(g);
+        g.setVisibility(View.GONE);    // Studio: the key is set on the first screen
 
         LinearLayout a = card();
         a.addView(label("Azure (optional)", 17, GOLD));
@@ -1727,6 +1730,7 @@ public class MainActivity extends Activity {
         Spinner aVoice = spinner(Prefs.AZURE_VOICES, Prefs.s(this, Prefs.AZ_VOICE));
         a.addView(aVoice);
         col.addView(a);
+        a.setVisibility(View.GONE);
 
         LinearLayout ch = card();
         ch.addView(label("Channel", 17, GOLD));
@@ -1746,7 +1750,6 @@ public class MainActivity extends Activity {
         EditText pexels = plain("Pexels API key (optional)", Prefs.s(this, Prefs.PEXELS_KEY));
         ch.addView(pexels);
         gap(ch, 8);
-        ch.addView(label("Background sound (made fresh for each video — never copyrighted music)", 13, MUTE));
         RadioGroup amb = new RadioGroup(this);
         RadioButton aDrone = radio("Warm drone"), aWind = radio("Soft wind"), aNone = radio("Voice only");
         amb.addView(aDrone);
@@ -1755,6 +1758,7 @@ public class MainActivity extends Activity {
         String am = Prefs.s(this, Prefs.AMBIENCE);
         if (am.equals("wind")) aWind.setChecked(true); else if (am.equals("none")) aNone.setChecked(true); else aDrone.setChecked(true);
         ch.addView(amb);
+        amb.setVisibility(View.GONE);   // Studio: no background sound
         col.addView(ch);
 
         Runnable save = () -> {
@@ -1778,7 +1782,7 @@ public class MainActivity extends Activity {
             Prefs.put(this, Prefs.AMBIENCE, aWind.isChecked() ? "wind" : aNone.isChecked() ? "none" : "drone");
         };
 
-        col.addView(btn("Test the voice", false, v -> {
+        if (false) col.addView(btn("Test the voice", false, v -> {
             save.run();
             toast("Reciting a test verse…");
             ex.submit(() -> {
@@ -1847,7 +1851,8 @@ public class MainActivity extends Activity {
         boolean aKey = !Prefs.s(this, Prefs.AZ_KEY).isEmpty();
         String txt;
         int color = MUTE;
-        if (!gKey) { txt = "No Gemini key yet — open Settings (⚙) to add it."; color = AMBER; }
+        if (!gKey) { txt = "No Gemini key yet — add it in Studio's first screen (مفاتيح API)."; color = AMBER; }
+        else if (true) { txt = "Silent videos (the Quran keeps its recitation)."; }
         else if (eng.equals("azure") && !aKey) { txt = "Voice: Azure, but no Azure key yet — open Settings."; color = AMBER; }
         else txt = "Voice: " + (eng.equals("azure") ? "Azure · " + Prefs.s(this, Prefs.AZ_VOICE) : "Gemini · " + Prefs.s(this, Prefs.GEM_VOICE));
         return label(txt, 13, color);

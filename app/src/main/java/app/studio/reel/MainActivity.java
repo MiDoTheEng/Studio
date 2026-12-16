@@ -139,8 +139,8 @@ public class MainActivity extends Activity {
         final String lang = Prefs.s(this, Prefs.LANG);
         final boolean ar = lang.equals("ar");
         LinearLayout col = page("Reel", true);
-        col.addView(label("Type an event or a title. Reel looks it up, writes the script, records the voice and makes a vertical Short "
-                + "that starts straight with the story.", 14, MUTE));
+        col.addView(label("Type an event or a title. Reel looks it up, writes the script and makes a silent vertical Short "
+                + "with the text on screen, starting straight with the story.", 14, MUTE));
         gap(col, 10);
         col.addView(engineLine());
         gap(col, 14);
@@ -570,7 +570,7 @@ public class MainActivity extends Activity {
         titleF.setText(p.title);
         cap.addView(titleF);
         gap(cap, 8);
-        cap.addView(label("Description (photo and music credits are added automatically)", 13, MUTE));
+        cap.addView(label("Description (photo credits are added automatically)", 13, MUTE));
         descF = field("", ar, 4);
         descF.setText(p.description);
         cap.addView(descF);
@@ -1358,7 +1358,7 @@ public class MainActivity extends Activity {
             col.addView(cv);
         }
 
-        addMusicPicker(col, p);
+        // Studio: no music
         gap(col, 6);
         LinearLayout cap = card();
         cap.addView(label("Top label (shown during the video)", 13, MUTE));
@@ -1545,7 +1545,7 @@ public class MainActivity extends Activity {
         bar.setMax(1000);
         col.addView(bar, new LinearLayout.LayoutParams(-1, dp(10)));
         gap(col, 8);
-        col.addView(label("Keep Reel open while it works. The voice is cached, so a second look of the same script costs nothing.", 13, MUTE));
+        col.addView(label("Keep Studio open while it works. A second look of the same script costs nothing.", 13, MUTE));
         gap(col, 16);
         col.addView(btn("Cancel", false, v -> { if (gen != null) gen.cancelled = true; }));
 
@@ -1620,7 +1620,7 @@ public class MainActivity extends Activity {
         col.addView(cap);
 
         if (project != null && project.checked && !project.scenes.isEmpty()) {
-            col.addView(btn(fromHistory ? "Make it again (new look)" : "Another look (same voice, free)", false, v -> startGenerate()));
+            col.addView(btn(fromHistory ? "Make it again (new look)" : "Another look (free)", false, v -> startGenerate()));
             gap(col, 8);
             if (fromHistory) {
                 col.addView(btn("Edit the script and captions", false, v -> showReview()));
@@ -1769,6 +1769,7 @@ public class MainActivity extends Activity {
         if (curEng.equals("azure")) az.setChecked(true); else if (curEng.equals("device")) dev.setChecked(true); else gem.setChecked(true);
         v1.addView(eng);
         col.addView(v1);
+        v1.setVisibility(View.GONE);   // Studio: no voice
 
         LinearLayout g = card();
         g.addView(label("Gemini", 17, ACC));
@@ -1804,6 +1805,7 @@ public class MainActivity extends Activity {
         EditText gText = plain("", Prefs.s(this, Prefs.GEM_TEXT_MODEL));
         g.addView(gText);
         col.addView(g);
+        g.setVisibility(View.GONE);    // Studio: the key is set on the first screen
 
         LinearLayout a = card();
         a.addView(label("Azure (optional)", 17, ACC));
@@ -1823,13 +1825,13 @@ public class MainActivity extends Activity {
         Spinner aVEn = spinner(Prefs.AZURE_VOICES_EN, Prefs.s(this, Prefs.AZ_VOICE_EN));
         a.addView(aVEn);
         col.addView(a);
+        a.setVisibility(View.GONE);
 
         LinearLayout ch = card();
         ch.addView(label("Channel", 17, ACC));
         EditText handle = plain("Channel handle shown on the video, e.g. @my_channel", Prefs.s(this, Prefs.HANDLE));
         ch.addView(handle);
         gap(ch, 8);
-        ch.addView(label("Background sound (generated fresh for each video — no copyrighted music)", 13, MUTE));
         RadioGroup amb = new RadioGroup(this);
         RadioButton aMusic = radio("Generated music with a soft beat"), aDrone = radio("Warm drone"),
                 aWind = radio("Soft wind"), aNone = radio("Voice only");
@@ -1841,6 +1843,7 @@ public class MainActivity extends Activity {
         if (am.equals("wind")) aWind.setChecked(true); else if (am.equals("none")) aNone.setChecked(true);
         else if (am.equals("drone")) aDrone.setChecked(true); else aMusic.setChecked(true);
         ch.addView(amb);
+        amb.setVisibility(View.GONE);   // Studio: no music
         col.addView(ch);
 
         Runnable save = () -> {
@@ -1867,6 +1870,7 @@ public class MainActivity extends Activity {
         tr.addView(weight(btn("Test English voice", false, v -> testVoice(save, "en",
                 "On this day in nineteen sixty-nine, something happened that changed history."))));
         col.addView(tr);
+        tr.setVisibility(View.GONE);
         gap(col, 8);
         col.addView(btn("Save", true, v -> { save.run(); toast("Saved"); showCompose(); }));
     }
@@ -1918,7 +1922,8 @@ public class MainActivity extends Activity {
         boolean aKey = !Prefs.s(this, Prefs.AZ_KEY).isEmpty();
         String txt;
         int color = MUTE;
-        if (!gKey) { txt = "No Gemini key yet — open Settings (⚙) to add it."; color = AMBER; }
+        if (!gKey) { txt = "No Gemini key yet — add it in Studio's first screen (مفاتيح API)."; color = AMBER; }
+        else if (true) { txt = "Silent video: text on screen, no voice, no music."; }
         else if (eng.equals("device")) { txt = "Voice: the phone's own voice (free, no limit)."; }
         else if (eng.equals("azure") && !aKey) { txt = "Voice: Azure, but no Azure key yet — open Settings."; color = AMBER; }
         else txt = "Voice: " + (eng.equals("azure") ? "Azure" : "Gemini")

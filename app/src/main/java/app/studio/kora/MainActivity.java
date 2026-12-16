@@ -129,21 +129,20 @@ public class MainActivity extends Activity {
         String sec = Prefs.s(this, Prefs.SECTION);
         LinearLayout col = page("كورة · Kora", true);
         if (Prefs.s(this, Prefs.GEM_KEY).isEmpty()) {
-            TextView w = label("محتاج مفتاح Gemini (مجاني) — افتح الإعدادات ⚙ وحطه.", 14, AMBER);
+            TextView w = label("محتاج مفتاح Gemini — حطه من شاشة Studio الأولى (مفاتيح API).", 14, AMBER);
             w.setOnClickListener(v -> showSettings());
             col.addView(w);
             gap(col, 10);
         }
         String engNow = Prefs.s(this, Prefs.ENGINE);
-        if (engNow.equals("auto") || engNow.equals("gemini")) {
+        if (false) {
             int used = Tts.usedToday(this), left = Math.max(0, Tts.GEMINI_FREE_PER_DAY - used);
             String more = engNow.equals("gemini") ? "" : Prefs.s(this, Prefs.AZ_KEY).isEmpty()
                     ? " — بعدها بصوت الموبايل (أو حط مفتاح Azure المجاني)" : " — بعدها بصوت Azure";
             col.addView(label("صوت Gemini: فاضل حوالي " + left + " فيديو النهاردة" + more, 13, left == 0 ? AMBER : MUTE));
             gap(col, 10);
         } else {
-            col.addView(label("الصوت: " + (engNow.equals("azure") ? "Azure" : "صوت الموبايل"), 13, MUTE));
-            gap(col, 10);
+            // Studio: videos are silent, nothing to show about voices
         }
         // section cards
         LinearLayout tabs = row();
@@ -174,7 +173,7 @@ public class MainActivity extends Activity {
         String hint, about;
         switch (sec) {
             case "stats":
-                about = "اكتب موضوع أرقام: ترتيب، مقارنة بين لاعبين، أو أرقام مذهلة. كورة بيجيب الأرقام ويعمل إنفوجرافيك متحرك بصوت معلق.";
+                about = "اكتب موضوع أرقام: ترتيب، مقارنة بين لاعبين، أو أرقام مذهلة. كورة بيجيب الأرقام ويعمل إنفوجرافيك متحرك.";
                 hint = "مثال: أكتر 5 هدافين في تاريخ الدوري الإنجليزي\nأو: صلاح ضد هالاند الموسم ده";
                 break;
             case "quiz":
@@ -275,7 +274,7 @@ public class MainActivity extends Activity {
         gap(col, 16);
         LinearLayout tips = card();
         tips.addView(label("عشان القناة تتقبل في الربح", 15, ACC, head));
-        tips.addView(label("• كل فيديو هنا محتوى أصلي: رسم وصوت ومزيكا متعملين على الموبايل، مفيش لقطات من ماتشات.\n"
+        tips.addView(label("• كل فيديو هنا محتوى أصلي: رسم متعمل على الموبايل، مفيش لقطات من ماتشات.\n"
                 + "• راجع المعلومات في شاشة المراجعة قبل ما تعمل الفيديو.\n"
                 + "• نزّل 1–3 شورتس في اليوم في مواعيد ثابتة، ونوّع بين الأقسام.\n"
                 + "• رد على الكومنتات، خصوصًا في الكويز.", 13, TXT));
@@ -446,7 +445,7 @@ public class MainActivity extends Activity {
             gap(col, 8);
         }
 
-        col.addView(label("التعليق الصوتي (تقدر تعدّل)", 15, ACC, head));
+        col.addView(label("الكلام اللي هيظهر مكتوب على الشاشة (تقدر تعدّل)", 15, ACC, head));
         gap(col, 6);
         sayFields.clear();
         for (Script.Beat b : s.beats) {
@@ -601,7 +600,7 @@ public class MainActivity extends Activity {
         bar.setMax(1000);
         col.addView(bar, new LinearLayout.LayoutParams(-1, dp(10)));
         gap(col, 8);
-        col.addView(label("خلي الأبلكيشن مفتوح لحد ما يخلص. الصوت بيتحفظ، فـ\"شكل جديد\" لنفس الفيديو ببلاش.", 13, MUTE));
+        col.addView(label("خلي Studio مفتوح لحد ما يخلص.", 13, MUTE));
         gap(col, 16);
         col.addView(btn("إلغاء", false, v -> { if (prod != null) prod.cancelled = true; }));
 
@@ -646,7 +645,6 @@ public class MainActivity extends Activity {
         }
         gap(col, 10);
         TextView info = label(exists ? "محفوظ في Movies/Kora  ·  " + (int) Math.round(sec) + " ثانية"
-                + (!fromHistory && !Tts.lastEngine.isEmpty() ? "  ·  الصوت: " + Tts.lastEngine : "")
                 : "الملف اتمسح من الموبايل — استخدم \"اعمله تاني\".", 13, exists ? MUTE : AMBER);
         info.setGravity(Gravity.CENTER);
         col.addView(info);
@@ -671,7 +669,7 @@ public class MainActivity extends Activity {
         cap.addView(d);
         col.addView(cap);
         if (script != null) {
-            col.addView(btn(fromHistory ? "اعمله تاني (شكل جديد)" : "شكل جديد (نفس الصوت، ببلاش)", false, v -> produce()));
+            col.addView(btn(fromHistory ? "اعمله تاني (شكل جديد)" : "شكل جديد", false, v -> produce()));
             gap(col, 8);
             col.addView(btn("عدّل التعليق والعنوان", false, v -> showReview()));
             gap(col, 8);
@@ -725,6 +723,7 @@ public class MainActivity extends Activity {
         key.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         k.addView(key);
         col.addView(k);
+        k.setVisibility(View.GONE);   // Studio: the key is set on the first screen
 
         LinearLayout v = card();
         v.addView(label("الصوت", 15, ACC, head));
@@ -773,15 +772,16 @@ public class MainActivity extends Activity {
         });
         v.addView(test);
         col.addView(v);
+        v.setVisibility(View.GONE);   // Studio: no voice
 
         LinearLayout o = card();
         o.addView(label("القناة", 15, ACC, head));
         o.addView(label("اسم القناة (يظهر صغير على الفيديو)", 13, MUTE));
         EditText handle = plain("@KoraShorts", Prefs.s(this, Prefs.HANDLE));
         o.addView(handle);
-        o.addView(label("مزيكا خلفية (متولّدة، من غير حقوق)", 13, MUTE));
         Spinner music = spinner(new String[]{"شغالة", "مقفولة"}, Prefs.s(this, Prefs.MUSIC).equals("off") ? "مقفولة" : "شغالة");
         o.addView(music);
+        music.setVisibility(View.GONE);   // Studio: no music
         col.addView(o);
 
         LinearLayout adv = card();
@@ -792,9 +792,9 @@ public class MainActivity extends Activity {
         adv.addView(label("موديل النصوص", 13, MUTE));
         EditText tm = plain(Prefs.DEF_TEXT_MODEL, Prefs.s(this, Prefs.GEM_TEXT_MODEL));
         adv.addView(tm);
-        adv.addView(label("موديل الصوت", 13, MUTE));
         EditText vm = plain(Prefs.DEF_TTS_MODEL, Prefs.s(this, Prefs.GEM_TTS_MODEL));
         adv.addView(vm);
+        vm.setVisibility(View.GONE);
         col.addView(adv);
         col.addView(btn("حفظ", true, x -> {
             saveSettings(key, handle, music, tm, vm);

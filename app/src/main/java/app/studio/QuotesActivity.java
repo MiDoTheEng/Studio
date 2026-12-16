@@ -52,7 +52,7 @@ public class QuotesActivity extends Activity {
     private String screen = "list";
 
     // list screen
-    private String lang, cat = "";
+    private String lang, cat = "writers";
     private final HashSet<String> seen = new HashSet<>();
     private List<QuoteSource.Quote> shown = new ArrayList<>();
     private LinearLayout results;
@@ -93,6 +93,7 @@ public class QuotesActivity extends Activity {
         lang = Prefs.s(this, "q_lang", "ar");
         loadSeen();
         showList();
+        if (Wikiquote.due(this)) renew(null, true);   // once a week, only while you are here
         takeShared(getIntent());
     }
 
@@ -218,6 +219,28 @@ public class QuotesActivity extends Activity {
         col.addView(more);
         Ui.margins(this, more, 0, 10, 0, 0);
 
+        // renew from Wikiquote
+        section(col, "تجديد المكتبة");
+        TextView wqInfo = Ui.text(this, libInfo(), 12, Ui.MUTE, false);
+        col.addView(wqInfo);
+        LinearLayout wr = Ui.row(this);
+        EditText addW = Ui.field(this, "أضف كاتب… (مثلاً: Haruki Murakami)", 1);
+        wr.addView(addW, Ui.weight(1));
+        TextView addB = Ui.button(this, "أضف", false, v -> {
+            String w = addW.getText().toString().trim();
+            if (w.length() < 3) { toast("اكتب اسم الكاتب."); return; }
+            Wikiquote.addWriter(this, w);
+            addW.setText("");
+            renew(w, false);
+        });
+        wr.addView(addB);
+        Ui.margins(this, addB, 8, 0, 0, 0);
+        col.addView(wr);
+        Ui.margins(this, wr, 0, 8, 0, 0);
+        TextView rn = Ui.button(this, "جدّد المكتبة من ويكي الاقتباس", false, v -> renew(null, false));
+        col.addView(rn);
+        Ui.margins(this, rn, 0, 8, 0, 0);
+
         // your own quote
         section(col, "أو اكتب اقتباسك");
         LinearLayout own = Ui.col(this);
@@ -244,6 +267,45 @@ public class QuotesActivity extends Activity {
 
         if (shown.isEmpty() || !shown.get(0).lang.equals(lang)) next(false);
         else render(shown);
+    }
+
+    private String libInfo() {
+        int n = Wikiquote.saved(this, "ar").size() + Wikiquote.saved(this, "en").size();
+        long t = Prefs.p(this).getLong("wq_time", 0);
+        return "المكتبة بتتجدد لوحدها مرة في الأسبوع من ويكي الاقتباس (مجاني ومن غير Gemini)، وبتحفظ صورة كل كاتب جديد. "
+                + (n > 0 ? "جه منه لحد دلوقتي " + n + " اقتباس" + (t > 0 ? "، " + Ui.ago(t).replace("آخر فيديو: ", "آخر تجديد ") : "") + "." : "");
+    }
+
+    private boolean renewing;
+
+    /** Brings new writers' quotes (and their photos) from Wikiquote. `quiet` = the weekly one, no messages. */
+    private void renew(String writer, boolean quiet) {
+        if (renewing) return;
+        renewing = true;
+        if (!quiet && status != null) status.setText(writer == null ? "بيجيب اقتباسات جديدة من ويكي الاقتباس…" : "بيجيب اقتباسات " + writer + "…");
+        new Thread(() -> {
+            int n = Wikiquote.refresh(this, writer);
+            // keep a portrait of each writer in the app, so it's always there
+            if (writer != null) AuthorPhotos.prefetch(this, Photos.arabic(writer) ? writer : "", Photos.arabic(writer) ? "" : writer);
+            else {
+                int k = 0;
+                for (String[] w : Wikiquote.writers(this)) {
+                    QuoteSource.Quote q = new QuoteSource.Quote();
+                    q.person = w[0]; q.personEn = w[1];
+                    if (AuthorPhotos.has(this, q)) continue;
+                    AuthorPhotos.prefetch(this, w[0], w[1]);
+                    if (++k >= 8) break;   // a few each time, so it stays quick
+                }
+            }
+            ui.post(() -> {
+                renewing = false;
+                if (!screen.equals("list")) return;
+                if (!quiet || n > 0) {
+                    status.setText(n > 0 ? "جه " + n + " اقتباس جديد في المكتبة." : "مجاش جديد دلوقتي (أو مفيش إنترنت).");
+                    if (n > 0) { seenReset(); next(false); }
+                }
+            });
+        }).start();
     }
 
     private void setLang(String l, TextView a, TextView e) {
@@ -692,8 +754,16 @@ public class QuotesActivity extends Activity {
 
     // ------------------------------------------------------------------ photos
 
+    /** Saved photos of the author show at once; the online search adds more behind them. */
     private void findPhotos() {
         final QuoteSource.Quote q = quote;
+        List<Photos.Photo> saved = AuthorPhotos.saved(this, q);
+        if (!saved.isEmpty()) {
+            photos = new ArrayList<>(saved);
+            photoStatus.setText("صور " + q.person + " المحفوظة — وبيدوّر على صور تانية…");
+            buildStrip();
+            choosePhoto(0);
+        }
         work.execute(() -> {
             List<Photos.Photo> r = Photos.forQuote(q);
             ui.post(() -> {
@@ -705,22 +775,42 @@ public class QuotesActivity extends Activity {
 
     private void searchPhotos(String s) {
         photoStatus.setText("بيدوّر على «" + s + "»…");
+        final QuoteSource.Quote q = quote;
         work.execute(() -> {
-            List<Photos.Photo> r = Photos.search(s);
+            List<Photos.Photo> r = Photos.search(s, q);
             ui.post(() -> { if (screen.equals("design")) setPhotos(r, false); });
         });
     }
 
+    /** Your uploads first, then the author's saved photos, then the new results (no photo twice). */
     private void setPhotos(List<Photos.Photo> r, boolean auto) {
-        // the uploaded photo (if any) stays first
+        Photos.Photo chosen = photoPick >= 0 && photoPick < photos.size() ? photos.get(photoPick) : null;
         List<Photos.Photo> list = new ArrayList<>();
-        for (Photos.Photo p : photos) if (p.local != null) list.add(p);
-        list.addAll(r);
+        HashSet<String> keys = new HashSet<>();
+        for (Photos.Photo p : photos) if (p.local != null && !p.saved) list.add(p);
+        boolean personSearch = !auto && !r.isEmpty() && r.get(0).person;
+        for (Photos.Photo p : AuthorPhotos.saved(this, quote)) {
+            if (personSearch) { if (!p.key.isEmpty()) keys.add(p.key); continue; }
+            list.add(p);
+            if (!p.key.isEmpty()) keys.add(p.key);
+        }
+        for (Photos.Photo p : r) if (p.key.isEmpty() || keys.add(p.key)) list.add(p);
         photos = list;
-        photoStatus.setText(r.isEmpty() ? "ملقتش صور. جرّب كلمة تانية أو ارفع صورة من عندك."
-                : (r.get(0).person ? "أول صورة لقائل الاقتباس. اختار اللي يعجبك." : "اختار صورة."));
+        photoPick = -1;
+        if (chosen != null) {
+            for (int i = 0; i < list.size(); i++) {
+                Photos.Photo p = list.get(i);
+                if (p == chosen || (!p.key.isEmpty() && p.key.equals(chosen.key))
+                        || (p.local != null && chosen.local != null && p.local.equals(chosen.local))) { photoPick = i; break; }
+            }
+        }
+        boolean anyPerson = false;
+        for (Photos.Photo p : list) if (p.person) { anyPerson = true; break; }
+        photoStatus.setText(list.isEmpty() ? "ملقتش صور. جرّب كلمة تانية أو ارفع صورة من عندك."
+                : anyPerson ? "الأول صور قائل الاقتباس (اللي عليها «قائله»)، وبتتحفظ عندك لما تختارها."
+                : "ملقتش صورة لقائله. اختار صورة أو دوّر باسمه.");
         buildStrip();
-        if (auto && photoPick < 0 && !r.isEmpty()) choosePhoto(list.indexOf(r.get(0)));
+        if (auto && chosen == null && !list.isEmpty()) choosePhoto(0);
     }
 
     private void buildStrip() {
@@ -815,8 +905,13 @@ public class QuotesActivity extends Activity {
                     look.photo = fb;
                     look.fx = fc[0];
                     look.fy = fc[1];
-                    uploaded = p.local != null;
+                    uploaded = p.local != null && !p.saved;
                     photoCredit = uploaded ? "" : p.credit;
+                    // a photo of the author is kept for good, so it's there first next time
+                    if (p.person && !uploaded) {
+                        final QuoteSource.Quote qq = quote;
+                        work.execute(() -> AuthorPhotos.remember(this, qq, p));
+                    }
                     photoStatus.setText(p.person ? "صورة قائل الاقتباس." : "تمام.");
                     refresh();
                 });

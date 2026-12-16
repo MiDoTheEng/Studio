@@ -22,13 +22,14 @@ import java.util.Map;
 final class QuoteSource {
     static final class Quote {
         String text = "", person = "", personEn = "", source = "", lang = "ar", cat = "", title = "", theme = "";
+        boolean writer;     // by a famous writer (built-in writers list or Wikiquote)
         List<String> tags = new ArrayList<>();
 
         JSONObject json() {
             JSONObject o = new JSONObject();
             try {
                 o.put("t", text).put("p", person).put("pe", personEn).put("s", source).put("l", lang).put("c", cat)
-                        .put("ti", title).put("th", theme).put("tg", new JSONArray(tags));
+                        .put("ti", title).put("th", theme).put("tg", new JSONArray(tags)).put("w", writer);
             } catch (Exception ignored) { }
             return o;
         }
@@ -37,6 +38,7 @@ final class QuoteSource {
             Quote q = new Quote();
             q.text = o.optString("t"); q.person = o.optString("p"); q.personEn = o.optString("pe"); q.source = o.optString("s");
             q.lang = o.optString("l", "ar"); q.cat = o.optString("c"); q.title = o.optString("ti"); q.theme = o.optString("th");
+            q.writer = o.optBoolean("w");
             JSONArray a = o.optJSONArray("tg");
             if (a != null) for (int i = 0; i < a.length(); i++) q.tags.add(a.optString(i));
             return q;
@@ -46,9 +48,9 @@ final class QuoteSource {
         String searchName() { return personEn.isEmpty() ? person : personEn; }
     }
 
-    static final String[] CATS = {"", "love", "philosophy", "wisdom", "motivation", "pride", "life", "pain", "friendship", "solitude"};
-    static final String[] CAT_AR = {"الكل", "حب", "فلسفة", "حكمة", "تحفيز", "فخر وكرامة", "حياة", "ألم وحزن", "صداقة", "وحدة"};
-    private static final String[] CAT_EN_WORDS = {"", "love", "philosophy", "wisdom", "motivation and perseverance", "pride, dignity and self-respect",
+    static final String[] CATS = {"writers", "", "love", "philosophy", "wisdom", "motivation", "pride", "life", "pain", "friendship", "solitude"};
+    static final String[] CAT_AR = {"أدباء مشهورين", "الكل", "حب", "فلسفة", "حكمة", "تحفيز", "فخر وكرامة", "حياة", "ألم وحزن", "صداقة", "وحدة"};
+    private static final String[] CAT_EN_WORDS = {"", "", "love", "philosophy", "wisdom", "motivation and perseverance", "pride, dignity and self-respect",
             "life", "pain, sadness and suffering", "friendship", "solitude and being alone"};
 
     /** Arabic library tags → category. */
@@ -98,8 +100,46 @@ final class QuoteSource {
                 out.add(q);
             }
         } catch (Exception ignored) { }
+        // famous writers: the built-in list, then everything Wikiquote has brought in
+        try (java.io.InputStream in = c.getAssets().open("quotes_writers.json")) {
+            JSONArray a = new JSONArray(new String(Net.readAll(in), StandardCharsets.UTF_8));
+            for (int i = 0; i < a.length(); i++) {
+                JSONObject o = a.getJSONObject(i);
+                if (!o.optString("l").equals(lang)) continue;
+                Quote q = new Quote();
+                q.lang = lang;
+                q.text = o.optString("q");
+                q.person = o.optString("p");
+                q.personEn = o.optString("pe");
+                q.source = o.optString("src");
+                q.cat = o.optString("cat");
+                q.writer = true;
+                out.add(q);
+            }
+        } catch (Exception ignored) { }
+        out.addAll(Wikiquote.saved(c, lang));
         if (lang.equals("ar")) ar = out; else en = out;
         return out;
+    }
+
+    /** Forget the loaded library (after Wikiquote brought new quotes). */
+    static synchronized void reload() { ar = null; en = null; }
+
+    /** A rough theme from the words, for quotes that come without one. */
+    static String guessCat(String text) {
+        String t = norm(text);
+        String[][] k = {
+            {"love", "حب", "قلب", "عشق", "هوي", "love", "heart", "beloved"},
+            {"pain", "الم", "حزن", "وجع", "دموع", "معانا", "pain", "suffer", "sorrow", "tears", "grief"},
+            {"solitude", "وحد", "عزل", "صمت", "alone", "solitude", "lonel", "silence"},
+            {"friendship", "صديق", "صداق", "رفيق", "friend"},
+            {"pride", "كرام", "كبرياء", "فخر", "عزه", "dignity", "pride", "honou", "courage"},
+            {"motivation", "امل", "حلم", "اراد", "نجاح", "hope", "dream", "will", "succe", "strength"},
+            {"philosophy", "حقيق", "وجود", "حري", "عقل", "معني", "truth", "exist", "freedom", "reason", "meaning", "god"},
+            {"life", "حيا", "عمر", "زمن", "life", "live", "time", "death"},
+        };
+        for (String[] row : k) for (int i = 1; i < row.length; i++) if (t.contains(row[i])) return row[0];
+        return "wisdom";
     }
 
     static String norm(String s) {
@@ -113,7 +153,7 @@ final class QuoteSource {
         String w = norm(words == null ? "" : words);
         for (Quote q : library(c, lang)) {
             if (seen.contains(norm(q.text))) continue;
-            if (!cat.isEmpty() && !cat.equals(q.cat)) continue;
+            if (cat.equals("writers") ? !q.writer : !cat.isEmpty() && !cat.equals(q.cat)) continue;
             if (!w.isEmpty() && !(norm(q.person).contains(w) || norm(q.text).contains(w) || norm(q.personEn).contains(w)
                     || norm(String.join(" ", q.tags)).contains(w))) continue;
             pool.add(q);
@@ -132,7 +172,10 @@ final class QuoteSource {
         pr.append("You help the creator of a YouTube Shorts channel of famous quotes. Give exactly 3 quotes in ").append(L).append(".\n");
         if (words != null && !words.trim().isEmpty())
             pr.append("Topic or person: ").append(words.trim()).append(". If it is a person, all 3 quotes are by that person.\n");
-        else if (ci > 0) pr.append("Theme: ").append(CAT_EN_WORDS[ci]).append(".\n");
+        else if (cat.equals("writers"))
+            pr.append("From famous novelists and writers of world literature (Dostoevsky, Tolstoy, Kafka, Camus, Hemingway, Zafon, Marquez, Hugo, ")
+              .append("Wilde, Orwell, Hesse, Gibran, Naguib Mahfouz, Taha Hussein, Mustafa Sadiq al-Rafi'i and the like), from their books, three different writers.\n");
+        else if (ci > 1) pr.append("Theme: ").append(CAT_EN_WORDS[ci]).append(".\n");
         else pr.append("Any theme; three different famous people.\n");
         pr.append("Mix famous writers, novelists, philosophers, poets, scientists and historical figures from every culture")
           .append(arb ? " (world authors in a faithful, well-known Arabic translation are welcome, like Dostoevsky, Camus, Seneca, as well as Arab authors)" : "")
@@ -164,7 +207,8 @@ final class QuoteSource {
             if (o == null) continue;
             Quote q = new Quote();
             q.lang = lang;
-            q.cat = cat;
+            q.cat = cat.equals("writers") ? "" : cat;
+            q.writer = cat.equals("writers");
             q.text = clean(o.optString("quote"));
             q.person = clean(o.optString("person"));
             if (q.text.isEmpty() || q.person.isEmpty() || seen.contains(norm(q.text))) continue;
