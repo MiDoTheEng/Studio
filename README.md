@@ -10,3 +10,11 @@ The live preview is the exact frame of the video. Videos have no sound, 1080p, a
 No video has sound, except Quran recitation in Bayt. Every section has its own Gemini key (first screen → مفاتيح API).
 
 APK: GitHub Actions → latest run → Studio-apk.
+
+## Studio for Windows
+
+The same Studio as a Windows program, in the `windows/` folder. It uses the same quote library, writers list and video fonts as the phone app (straight from `app/src/main/assets`), and the same looks, so a video made on the PC matches one made on the phone.
+
+**Ready so far:** the first screen (all the tiles, and the API keys) and the whole **Quotes** section: library + Wikiquote renewal + Gemini, the author's photos first (kept on the PC for good), your own photos (button or drag & drop), the five looks + moving scenes + real Pexels clips, the exact live preview (click it to watch the motion), history, and silent 1080p videos saved to `Videos\Studio\Quotes`. Reel, Bayt, Kora and the posting schedule come next.
+
+**Download:** GitHub Actions → *Build Windows* → latest run → **Studio-Setup** (installer) or **Studio-Windows-portable** (unzip and run `Studio.exe`). Settings and history are kept in `%APPDATA%\Studio`.

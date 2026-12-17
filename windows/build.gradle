@@ -1,0 +1,49 @@
+// Studio for Windows: the same app as the Android one, as a desktop program.
+// Built by GitHub Actions (.github/workflows/windows.yml) into Studio-Setup.exe and a portable zip.
+plugins {
+    id 'java'
+    id 'application'
+}
+
+group = 'app.studio'
+version = '1.0.0'
+
+java {
+    toolchain { languageVersion = JavaLanguageVersion.of(21) }
+}
+
+repositories { mavenCentral() }
+
+dependencies {
+    implementation 'org.json:json:20240303'                                   // the same JSON as on Android
+    implementation 'com.formdev:flatlaf:3.5.4'                                // the dark, clean look
+    implementation 'com.twelvemonkeys.imageio:imageio-jpeg:3.12.0'            // every kind of JPEG (CMYK too)
+    implementation 'com.twelvemonkeys.imageio:imageio-webp:3.12.0'            // WebP photos
+    implementation 'com.drewnoakes:metadata-extractor:2.19.0'                 // which way up an uploaded photo is
+}
+
+sourceSets {
+    main {
+        // the quote library, the writers list and the video fonts come straight from the Android app
+        resources { srcDirs = ['src/main/resources', '../app/src/main/assets'] }
+    }
+}
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+
+application {
+    mainClass = 'app.studio.desktop.Main'
+    applicationDefaultJvmArgs = ['-Dsun.java2d.uiScale.enabled=true', '-Dfile.encoding=UTF-8']
+}
+
+jar {
+    manifest { attributes 'Main-Class': 'app.studio.desktop.Main' }
+}
+
+// Everything jpackage needs in one folder: the app's jar and the libraries it uses.
+tasks.register('packageInput', Copy) {
+    dependsOn jar
+    from jar
+    from configurations.runtimeClasspath
+    into layout.buildDirectory.dir('package-input')
+}
