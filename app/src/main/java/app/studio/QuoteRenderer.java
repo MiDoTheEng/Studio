@@ -42,7 +42,8 @@ final class QuoteRenderer {
         int reveal = 0;           // 0 line by line, 1 all together, 2 shown from the first frame
         int seconds = 0;          // 0 = by the quote's length
         float textScale = 1f, dark = 0.25f;
-        float cardPos = 1f;       // card style: 0 = at the top … 1 = low (above the Shorts buttons)
+        float cardPos = 0.78f;    // card style, up/down: 0 = touching the top … 1 = touching the bottom
+        float cardX = 0.5f;       // card style, left/right: 0 = touching the left edge … 1 = the right edge
         boolean bw = false, showSource = false;
         String text = "", person = "", source = "", lang = "ar", handle = "";
         Bitmap photo;             // null = no photo
@@ -165,20 +166,46 @@ final class QuoteRenderer {
 
     float duration() { return k.durationSec(); }
 
-    /** For dragging on the preview: the card position (0..1) that puts the card's middle at y (0..1 of the frame). */
-    static float cardPosFor(float yFrac, float cardFracHeight) {
-        float lh = 1920f, minTop = 230, bottomSafe = lh - 400;
-        float ch = cardFracHeight * lh;
-        float maxTop = Math.max(minTop, bottomSafe - 40 - ch);
-        float top = yFrac * lh - ch / 2;
-        return maxTop <= minTop ? 1f : Math.max(0f, Math.min(1f, (top - minTop) / (maxTop - minTop)));
-    }
-
     /** The card's height as a share of the frame (0 when there is no card). */
     float cardHeightFrac() { return card == null ? 0 : card.height() / LH; }
 
+    /** The card's box in 0..1 of the frame (null when the style has no card). */
+    RectF cardBox() { return card == null ? null : new RectF(card.left / LW, card.top / LH, card.right / LW, card.bottom / LH); }
+
+    /** Layers for the live preview: 0 everything, 1 everything except the card, 2 only the card (with its words). */
+    int layer = 0;
+
+    /** Shadow room around the card in its own picture (layout units). */
+    static final float CARD_PAD = 60;
+
+    /** The card alone, in its own picture with room for its shadow, w pixels per 1080 layout units. */
+    Bitmap cardPicture(float pxPerUnit) {
+        if (card == null) return null;
+        int bw = Math.max(2, Math.round((card.width() + CARD_PAD * 2) * pxPerUnit));
+        int bh = Math.max(2, Math.round((card.height() + CARD_PAD * 2) * pxPerUnit));
+        Bitmap b = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888);
+        Canvas cv = new Canvas(b);
+        cv.scale(pxPerUnit, pxPerUnit);
+        cv.translate(CARD_PAD - card.left, CARD_PAD - card.top);
+        int old = layer;
+        layer = 2;
+        drawTop(cv, 1e9f);
+        layer = old;
+        return b;
+    }
+
     /** The whole frame at time t (seconds). */
     void draw(Canvas cv, float t) {
+        if (layer != 0) {   // preview layers: the background without the card (the card is drawn on its own)
+            boolean cov = pic != null && boxClip == null && box.left <= 0 && box.top <= 0 && box.right >= LW && box.bottom >= LH;
+            if (!cov) cv.drawBitmap(base, 0, 0, null);
+            drawPhoto(cv, t);
+            cv.save();
+            cv.scale(S, S);
+            drawTop(cv, 1e9f);
+            cv.restore();
+            return;
+        }
         boolean covered = pic != null && boxClip == null && box.left <= 0 && box.top <= 0 && box.right >= LW && box.bottom >= LH;
         if (!covered) cv.drawBitmap(base, 0, 0, null);
         drawPhoto(cv, t);
@@ -371,10 +398,10 @@ final class QuoteRenderer {
                 nameL = make(name, np, tw, end, ar, 1f);
                 float srcH = src.isEmpty() ? 0 : 44;
                 float ch = 52 + main.getHeight() + 34 + nameL.getHeight() + srcH + 40;
-                // where the card sits: you choose, from near the top down to just above the Shorts buttons
-                float minTop = 230, maxTop = Math.max(minTop, bottomSafe - 40 - ch);
-                float cTop = minTop + (maxTop - minTop) * Math.max(0f, Math.min(1f, k.cardPos));
-                card = new RectF((LW - cw) / 2f, cTop, (LW + cw) / 2f, cTop + ch);
+                // where the card sits: anywhere, right up to every edge of the frame
+                float cTop = Math.max(0, LH - ch) * Math.max(0f, Math.min(1f, k.cardPos));
+                float cLeft = Math.max(0, LW - cw) * Math.max(0f, Math.min(1f, k.cardX));
+                card = new RectF(cLeft, cTop, cLeft + cw, cTop + ch);
                 textX = card.left + pad;
                 textTop = card.top + 52;
                 break;
@@ -535,8 +562,8 @@ final class QuoteRenderer {
 
         switch (k.style) {
             case 0: {
-                shade(cv, p, 0.35f, 0.55f);
-                if (card != null) {
+                if (layer != 2) shade(cv, p, 0.35f, 0.55f);
+                if (card != null && layer != 1) {
                     float dy = (1 - cardIn) * 70;
                     RectF r = new RectF(card.left, card.top + dy, card.right, card.bottom + dy);
                     Paint cp = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -637,7 +664,8 @@ final class QuoteRenderer {
 
         // the quote, one line at a time
         float cardDy = k.style == 0 ? (1 - cardIn) * 70 : 0;
-        for (int i = 0; i < lines.size(); i++) {
+        boolean words = !(k.style == 0 && layer == 1);   // the card's words travel with the card
+        for (int i = 0; i < lines.size() && words; i++) {
             float a = still ? 1 : smooth((t - lineStart - i * per) / 0.7f);
             if (a <= 0) continue;
             StaticLayout l = lines.get(i);
@@ -655,7 +683,7 @@ final class QuoteRenderer {
 
         // the name (and the source), with a thin line in the dark styles
         float na = still ? 1 : smooth((t - textEnd - 0.1f) / 0.6f);
-        if (na > 0 && nameL != null && !k.person.trim().isEmpty()) {
+        if (words && na > 0 && nameL != null && !k.person.trim().isEmpty()) {
             if (k.style == 2 || k.style == 4) {
                 Paint ln = new Paint(Paint.ANTI_ALIAS_FLAG);
                 ln.setColor(Ui.alpha(Ui.GOLD, na));
@@ -683,7 +711,7 @@ final class QuoteRenderer {
 
         // channel name, small and quiet
         String hd = k.handle.trim();
-        if (!hd.isEmpty()) {
+        if (!hd.isEmpty() && layer != 2) {
             TextPaint hp = new TextPaint(Paint.ANTI_ALIAS_FLAG);
             hp.setTypeface(font(c, "Cairo.ttf:800"));
             hp.setTextSize(30);
