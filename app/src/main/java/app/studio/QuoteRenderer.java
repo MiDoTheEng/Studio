@@ -207,10 +207,13 @@ final class QuoteRenderer {
             return;
         }
         if (part != 2) drawBg(cv, t);
-        if (part == 1) return;
         cv.save();
-        // the words move together (the card has its own free position, so it isn't moved twice)
-        if (part == 0 && k.style != 0) app.studio.Layout.applyText(cv, k.lay, S);
+        if (part != 0) {   // the place-things screen: picture with its shading (1), or the words alone (2)
+            cv.scale(S, S);
+            drawTop(cv, 1e9f);
+            cv.restore();
+            return;
+        }
         if (t >= animEnd || k.reveal == 2) {
             cv.drawBitmap(top, 0, 0, null);
         } else {
@@ -569,7 +572,24 @@ final class QuoteRenderer {
     }
 
     /** Over the photo: shading, card, frames, the text. At t = huge everything is in its final place. */
+    /**
+     * Over the picture. The picture's shading, frames and channel name stay where they are; the words (card, quote,
+     * name, ornament) move together when you moved them on the place-things screen.
+     */
     private void drawTop(Canvas cv, float t) {
+        int mode = part == 1 ? 1 : part == 2 ? 2 : 0;
+        boolean shift = mode == 0 && k.style != 0 && k.lay != null && (Math.abs(k.lay.dx) > 0.5f || Math.abs(k.lay.dy) > 0.5f);
+        if (!shift) { drawTopMode(cv, t, mode); return; }
+        drawTopMode(cv, t, 1);
+        cv.save();
+        cv.translate(k.lay.dx, k.lay.dy);
+        drawTopMode(cv, t, 2);
+        cv.restore();
+    }
+
+    /** mode 0 everything, 1 only what belongs to the picture (shading, frames), 2 only the words. */
+    private void drawTopMode(Canvas cv, float t, int mode) {
+        boolean deco = mode != 2, wordsM = mode != 1;
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         boolean still = k.reveal == 2;
         float cardIn = still ? 1 : smooth((t - 0.15f) / 0.6f);
@@ -580,14 +600,13 @@ final class QuoteRenderer {
 
         switch (k.style) {
             case 0: {
-                if (layer != 2) shade(cv, p, 0.35f, 0.55f);
-                if (card != null && layer != 1) {
+                if (deco && layer != 2) shade(cv, p, 0.35f, 0.55f);
+                if (wordsM && card != null && layer != 1) {
                     float dy = (1 - cardIn) * 70;
                     RectF r = new RectF(card.left, card.top + dy, card.right, card.bottom + dy);
                     Paint cp = new Paint(Paint.ANTI_ALIAS_FLAG);
                     cp.setColor(CARD_BG[k.card]);
                     cp.setAlpha(Math.round(Color.alpha(CARD_BG[k.card]) * cardIn));
-                    cp.setShadowLayer(36, 0, 14, Ui.alpha(0xFF000000, 0.45f * cardIn));
                     cv.drawRoundRect(r, 22, 22, cp);
                     if (k.card == 3) {   // glass: a thin light edge
                         Paint e = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -600,12 +619,12 @@ final class QuoteRenderer {
                 break;
             }
             case 1: {
-                if (box != null && k.photo != null) {
+                if (deco && box != null && k.photo != null) {
                     // darken the photo a touch and soften its lower edge into the panel
                     p.setColor(Ui.alpha(0xFF000000, k.dark * 0.6f));
                     cv.drawRect(box, p);
                 }
-                if (markL != null) {
+                if (wordsM && markL != null) {
                     float a = still ? 1 : smooth((t - 0.1f) / 0.5f);
                     markL.getPaint().setAlpha(Math.round(255 * a));
                     cv.save();
@@ -616,6 +635,7 @@ final class QuoteRenderer {
                 break;
             }
             case 2: {
+                if (!deco) break;
                 p.setColor(Ui.alpha(0xFF000000, 0.18f + k.dark * 0.5f));
                 cv.drawRect(0, 0, LW, LH, p);
                 p.setColor(0xFF000000);
@@ -629,7 +649,7 @@ final class QuoteRenderer {
                 break;
             }
             case 3: {
-                if (box != null) {
+                if (deco && box != null) {
                     float a = still ? 1 : smooth(t / 0.6f);
                     p.setColor(Ui.alpha(0xFF000000, k.dark * 0.4f * a));
                     if (boxClip != null) cv.drawPath(boxClip, p);
@@ -645,7 +665,7 @@ final class QuoteRenderer {
                 break;
             }
             case 4: {
-                if (box != null) {
+                if (deco && box != null) {
                     p.setColor(Ui.alpha(0xFF000000, k.dark * 0.5f));
                     if (boxClip != null) cv.drawPath(boxClip, p);
                     Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -658,7 +678,7 @@ final class QuoteRenderer {
             }
         }
 
-        if (video != null && !lines.isEmpty()) {   // a soft veil behind the words so they read on any footage
+        if (wordsM && video != null && !lines.isEmpty()) {   // a soft veil behind the words so they read on any footage
             float top0 = lineY.get(0) - 120, bot = nameY + 140;
             float cy = (top0 + bot) / 2, ry = (bot - top0) / 2 + 160;
             Paint v = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -667,7 +687,7 @@ final class QuoteRenderer {
                     new float[]{0, 0.55f, 1}, Shader.TileMode.CLAMP));
             cv.drawRect(0, Math.max(0, cy - ry * 1.4f), LW, Math.min(LH, cy + ry * 1.4f), v);
         }
-        if (k.style == 5 && !lines.isEmpty()) {   // a small ornament above the quote
+        if (wordsM && k.style == 5 && !lines.isEmpty()) {   // a small ornament above the quote
             float a = still ? 1 : smooth((t - 0.1f) / 0.6f);
             Paint o = new Paint(Paint.ANTI_ALIAS_FLAG);
             o.setColor(Ui.alpha(textColor, 0.75f * a));
@@ -682,7 +702,7 @@ final class QuoteRenderer {
 
         // the quote, one line at a time
         float cardDy = k.style == 0 ? (1 - cardIn) * 70 : 0;
-        boolean words = !(k.style == 0 && layer == 1);   // the card's words travel with the card
+        boolean words = wordsM && !(k.style == 0 && layer == 1);   // the card's words travel with the card
         for (int i = 0; i < lines.size() && words; i++) {
             float a = still ? 1 : smooth((t - lineStart - i * per) / 0.7f);
             if (a <= 0) continue;
@@ -701,7 +721,7 @@ final class QuoteRenderer {
 
         // the name (and the source), with a thin line in the dark styles
         float na = still ? 1 : smooth((t - textEnd - 0.1f) / 0.6f);
-        if (words && na > 0 && nameL != null && !k.person.trim().isEmpty()) {
+        if (words && na > 0 && nameL != null && !k.person.trim().isEmpty()) {   // (words is false for the picture-only layer)
             if (k.style == 2 || k.style == 4) {
                 Paint ln = new Paint(Paint.ANTI_ALIAS_FLAG);
                 ln.setColor(Ui.alpha(Ui.GOLD, na));
@@ -729,7 +749,7 @@ final class QuoteRenderer {
 
         // channel name, small and quiet
         String hd = k.handle.trim();
-        if (!hd.isEmpty() && layer != 2) {
+        if (!hd.isEmpty() && layer != 2 && deco) {
             TextPaint hp = new TextPaint(Paint.ANTI_ALIAS_FLAG);
             hp.setTypeface(font(c, "Cairo.ttf:800"));
             hp.setTextSize(30);

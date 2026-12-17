@@ -113,7 +113,7 @@ public final class LayoutEditor {
         TextView mt = Ui.chip(a, "حرّك الكلام", true, null), mp = Ui.chip(a, "حرّك الصورة", false, null);
         Runnable setHint = () -> hint.setText(ev.textMode
                 ? "اسحب بصباعك: الكلام كله بيتحرك مع بعض لأي مكان. الخط الدهبي: اسحبه لفوق أو لتحت عشان تحدد الصورة تاخد قد إيه من الشاشة."
-                : "اسحب بصباع عشان تختار أنهي جزء من الصورة يبان، وقرّب أو بعّد بصباعين. الخط الدهبي: قد إيه الصورة تاخد من الشاشة.");
+                : "اسحب الصورة بصباع لأي ناحية (بتقرّب شوية لوحدها عشان يبقى فيه مكان تتحرك فيه)، وقرّب أو بعّد بصباعين. الخط الدهبي: قد إيه الصورة تاخد من الشاشة.");
         mt.setOnClickListener(v -> { ev.textMode = true; Ui.setChip(a, mt, true); Ui.setChip(a, mp, false); setHint.run(); });
         mp.setOnClickListener(v -> { ev.textMode = false; Ui.setChip(a, mt, false); Ui.setChip(a, mp, true); setHint.run(); });
         modes.addView(mt);
@@ -237,7 +237,9 @@ public final class LayoutEditor {
                         L.dx = Math.max(-1000, Math.min(1000, L.dx + ddx * toUnits));
                         L.dy = Math.max(-1800, Math.min(1800, L.dy + ddy * toUnits));
                     } else {
-                        // drag the picture: the part under the finger follows it
+                        // drag the picture: the part under the finger follows it. At its normal size the picture exactly
+                        // fills the frame (nothing to move into), so it comes a little closer first to make room.
+                        if (L.zoom < 1.2f) L.zoom = 1.2f;
                         float areaH = H * L.area;
                         float sc = Math.max(W / (float) bg.getWidth(), areaH / (float) bg.getHeight()) * Math.max(1f, L.zoom);
                         float mx = (bg.getWidth() * sc - W) / 2f, my = (bg.getHeight() * sc - areaH) / 2f;
