@@ -43,6 +43,10 @@ jobs:
             --java-options "-Dfile.encoding=UTF-8" --java-options "-Xmx3g"
           ls build/dist/Studio
 
+      - name: Self-test (draws every look and makes a real video)
+        working-directory: windows/build/dist/Studio
+        run: ./runtime/bin/java -Djava.awt.headless=true -cp "app/*" app.studio.desktop.Main --selftest
+
       - name: Make the installer
         working-directory: windows
         run: |

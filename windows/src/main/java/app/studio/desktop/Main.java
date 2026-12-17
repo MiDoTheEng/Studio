@@ -38,9 +38,44 @@ public final class Main {
     private static final Deque<Screen> stack = new ArrayDeque<>();
 
     public static void main(String[] args) {
+        if (args.length > 0 && args[0].equals("--selftest")) { System.exit(selfTest()); return; }
         System.setProperty("awt.useSystemAAFontSettings", "on");
         System.setProperty("flatlaf.menuBarEmbedded", "true");
         SwingUtilities.invokeLater(Main::start);
+    }
+
+    /** Used by the build: the fonts are there, every look draws, and FFmpeg makes a real MP4. 0 = all good. */
+    static int selfTest() {
+        try {
+            for (String f : new String[]{"fonts-static/Cairo-700.ttf", "fonts/Amiri-Bold.ttf", "quotes_ar.json", "quotes_en.json", "quotes_writers.json"})
+                Res.open(f).close();
+            System.out.println("ffmpeg: " + Ffmpeg.exe());
+            QuoteRenderer.Look k = new QuoteRenderer.Look();
+            k.text = "الحياة قصيرة جدًا لكي نضيعها في الندم.";
+            k.person = "أوسكار وايلد";
+            k.handle = "STUDIO";
+            for (int s = 0; s < 6; s++) {
+                k.style = s;
+                QuoteRenderer r = new QuoteRenderer(k, 540, 960);
+                BufferedImage b = new BufferedImage(540, 960, BufferedImage.TYPE_INT_RGB);
+                Graphics2D g = b.createGraphics();
+                r.draw(g, 1000f);
+                g.dispose();
+                r.release();
+            }
+            k.style = 0;
+            k.seconds = 2;
+            java.io.File v = QuoteVideo.make(k, null);
+            float d = Ffmpeg.duration(v);
+            System.out.println("video: " + v + " " + v.length() + " bytes, " + d + " s");
+            v.delete();
+            if (d < 1.5f) throw new Exception("the video is too short");
+            System.out.println("self-test OK");
+            return 0;
+        } catch (Throwable e) {
+            e.printStackTrace();
+            return 1;
+        }
     }
 
     private static void start() {
