@@ -36,6 +36,7 @@ final class QuoteRenderer {
         int style = 0;            // 0 card, 1 photo + text, 2 cinematic, 3 classic paper, 4 dark, 5 moving scene
         int scene = 0;            // which moving scene (style 5), see Scene.NAMES
         java.io.File clip;        // a real filmed background (style 5); null = the drawn scene
+        Layout lay;               // where the words and the picture sit (place-things screen); null = as designed
         int font = -1;            // -1 = the style's own font
         int card = 0;             // card colour (style 0)
         int motion = 0;           // 0 slow zoom in, 1 slow zoom out, 2 still
@@ -146,6 +147,7 @@ final class QuoteRenderer {
         if (pic != null) pic.recycle();
         if (scene != null) scene.release();
         if (video != null) video.release();
+        if (comp != null) comp.release();
     }
 
     /** Is the middle of this frame (where the quote goes) light? */
@@ -197,15 +199,39 @@ final class QuoteRenderer {
     /** The whole frame at time t (seconds). */
     void draw(Canvas cv, float t) {
         if (layer != 0) {   // preview layers: the background without the card (the card is drawn on its own)
-            boolean cov = pic != null && boxClip == null && box.left <= 0 && box.top <= 0 && box.right >= LW && box.bottom >= LH;
-            if (!cov) cv.drawBitmap(base, 0, 0, null);
-            drawPhoto(cv, t);
+            drawBg(cv, t);
             cv.save();
             cv.scale(S, S);
             drawTop(cv, 1e9f);
             cv.restore();
             return;
         }
+        if (part != 2) drawBg(cv, t);
+        if (part == 1) return;
+        cv.save();
+        // the words move together (the card has its own free position, so it isn't moved twice)
+        if (part == 0 && k.style != 0) Layout.applyText(cv, k.lay, S);
+        if (t >= animEnd || k.reveal == 2) {
+            cv.drawBitmap(top, 0, 0, null);
+        } else {
+            cv.scale(S, S);
+            drawTop(cv, t);
+        }
+        cv.restore();
+    }
+
+    /** For the place-things screen: 0 whole frame, 1 background only, 2 words only. */
+    int part = 0;
+    private Layout.Compositor comp;
+
+    /** Everything under the words, with the picture layout you chose (area, zoom, which part shows). */
+    private void drawBg(Canvas cv, float t) {
+        if (part != 0 || k.lay == null || k.lay.plainPicture()) { drawBgRaw(cv, t); return; }
+        if (comp == null) comp = new Layout.Compositor(W, H);
+        comp.draw(cv, k.lay, cc -> drawBgRaw(cc, t));
+    }
+
+    private void drawBgRaw(Canvas cv, float t) {
         boolean covered = pic != null && boxClip == null && box.left <= 0 && box.top <= 0 && box.right >= LW && box.bottom >= LH;
         if (!covered) cv.drawBitmap(base, 0, 0, null);
         drawPhoto(cv, t);
@@ -216,14 +242,6 @@ final class QuoteRenderer {
             cv.save();
             cv.scale(S, S);
             scene.drawFrame(cv, t);
-            cv.restore();
-        }
-        if (t >= animEnd || k.reveal == 2) {
-            cv.drawBitmap(top, 0, 0, null);
-        } else {
-            cv.save();
-            cv.scale(S, S);
-            drawTop(cv, t);
             cv.restore();
         }
     }

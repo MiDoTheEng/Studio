@@ -47,6 +47,27 @@ abstract class Scene {
 
     abstract void draw(Canvas c, double t);
 
+    /** Where things sit (Studio's place-things screen); null = as designed. */
+    app.studio.Layout lay;
+    private app.studio.Layout.Compositor comp;
+    private boolean skipBg;
+
+    /**
+     * The frame with your layout: the background (picture area, zoom, which part shows) and, on top, all the words and
+     * graphics moved together. part: 0 everything, 1 background only, 2 words only.
+     */
+    void frame(Canvas c, double t, int part) {
+        if (part != 2) {
+            if (comp == null) comp = new app.studio.Layout.Compositor(Draw.W, Draw.H);
+            comp.draw(c, part == 0 ? lay : null, cc -> background(cc, t));
+        }
+        if (part == 1) return;
+        skipBg = true;
+        c.save();
+        app.studio.Layout.applyText(c, part == 0 ? lay : null, Draw.W / 1080f);
+        try { draw(c, t); } finally { c.restore(); skipBg = false; }
+    }
+
     // ------------------------------------------------------------------ shared pieces
 
     int beatAt(double t) {
@@ -58,6 +79,7 @@ abstract class Scene {
 
     /** Animated background for the infographic and quiz scenes. */
     void background(Canvas c, double t) {
+        if (skipBg) return;   // already drawn by frame()
         p.setShader(new LinearGradient(0, 0, 0, H, bg1, bg0, Shader.TileMode.CLAMP));
         c.drawRect(0, 0, W, H, p);
         p.setShader(null);

@@ -123,6 +123,18 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        app.studio.LayoutEditor.attach(this);   // so the place-things screen can open over this section
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        app.studio.LayoutEditor.detach(this);
+    }
+
+    @Override
     protected void onDestroy() {
         super.onDestroy();
         if (player != null) player.release();

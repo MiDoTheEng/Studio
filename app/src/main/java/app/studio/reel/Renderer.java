@@ -114,7 +114,27 @@ final class Renderer {
 
     // ------------------------------------------------------------------ frame
 
+    /** Where things sit (Studio's place-things screen); null = as designed. */
+    app.studio.Layout lay;
+    /** 0 = the whole frame, 1 = only the background, 2 = only the words (for the place-things screen). */
+    int part = 0;
+    private app.studio.Layout.Compositor comp;
+
     void draw(Canvas c, double t) {
+        if (part != 2) {
+            if (comp == null) comp = new app.studio.Layout.Compositor(W, H);
+            comp.draw(c, lay, cc -> drawBgPart(cc, t));
+        }
+        if (part == 1) return;
+        int n = look.scenes.size();
+        int idx = Math.min(n - 1, tl.sceneAt(t + 0.2));
+        c.save();
+        app.studio.Layout.applyText(c, lay, W / 1080f);
+        drawFgPart(c, t, idx, n);
+        c.restore();
+    }
+
+    private void drawBgPart(Canvas c, double t) {
         int n = look.scenes.size();
         int idx = Math.min(n - 1, tl.sceneAt(t + 0.2));
         Timeline.Seg cur = tl.segs.get(idx);
@@ -136,6 +156,9 @@ final class Renderer {
         grain.getShader().setLocalMatrix(grainM);
         c.drawRect(0, 0, W, H, grain);
 
+    }
+
+    private void drawFgPart(Canvas c, double t, int idx, int n) {
         Look.Scene lk = look.scenes.get(idx);
         if (pr.type.equals("quote") && pr.layout == 3 && lk.photoPath != null && !lk.photoPath.isEmpty() && splitPhoto(lk) != null) {
             drawCard(c, t, lk);

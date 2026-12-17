@@ -307,14 +307,34 @@ final class Renderer {
 
     // ------------------------------------------------------------------ frame
 
+    /** Where things sit (Studio's place-things screen); null = as designed (always for the Quran). */
+    app.studio.Layout lay;
+    /** 0 = the whole frame, 1 = only the background, 2 = only the words (for the place-things screen). */
+    int part = 0;
+    private app.studio.Layout.Compositor comp;
+
     void draw(Canvas c, double t) {
+        if (part != 2) {
+            if (comp == null) comp = new app.studio.Layout.Compositor(W, H);
+            comp.draw(c, lay, cc -> drawBgPart(cc, t));
+        }
+        if (part == 1) return;
+        c.save();
+        app.studio.Layout.applyText(c, lay, Math.min(W, H) / 1080f);
+        drawFgPart(c, t);
+        c.restore();
+    }
+
+    private void drawBgPart(Canvas c, double t) {
         drawBackground(c, t);
         drawMotes(c, t);
         c.drawRect(0, 0, W, H, vignette);
         grainM.setTranslate(rnd.nextInt(160), rnd.nextInt(160));
         grain.getShader().setLocalMatrix(grainM);
         c.drawRect(0, 0, W, H, grain);
+    }
 
+    private void drawFgPart(Canvas c, double t) {
         drawHeader(c, t);
         for (int si = 0; si < tl.segs.size(); si++) {
             Timeline.Seg s = tl.segs.get(si);

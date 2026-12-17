@@ -162,6 +162,11 @@ final class Producer {
         scene.timed(total);
         File out = new File(c.getCacheDir(), "render.mp4");
         if (out.exists()) out.delete();
+        // you place the words and the picture (Studio's place-things screen), then it renders
+        status("رتّب أماكن الكلام والصورة…", 0.34f);
+        final double tShow = Math.min(4.0, total * 0.35);
+        final Scene sc = scene;
+        scene.lay = app.studio.LayoutEditor.forVideo(c, "kora", Draw.W, Draw.H, (part, pc) -> sc.frame(pc, tShow, part));
         Bitmap frame = Bitmap.createBitmap(Draw.W, Draw.H, Bitmap.Config.ARGB_8888);
         Canvas cv = new Canvas(frame);
         int frames = (int) Math.ceil(total * FPS);
@@ -171,7 +176,7 @@ final class Producer {
             for (int f = 0; f < frames; f++) {
                 if (cancelled) throw new InterruptedException();
                 cv.drawColor(0xFF000000);
-                scene.draw(cv, (double) f / FPS);
+                scene.frame(cv, (double) f / FPS, 0);
                 ve.frame(frame, (long) f * 1_000_000_000L / FPS);
                 if (f % 15 == 0) {
                     Bitmap pv = Bitmap.createScaledBitmap(frame, 270, 480, true);

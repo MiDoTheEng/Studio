@@ -207,6 +207,17 @@ final class Generator {
         Renderer rd = new Renderer(c, rc, tl, poem, handle);
         if (storyPhotos != null && !storyPhotos.isEmpty()) rd.setGallery(storyPhotos);
         else if (naturePhoto != null) rd.setPhoto(naturePhoto);
+        // you place the words and the picture (Studio's place-things screen); the Quran stays exactly as it is
+        if (!poem.isQuran() || poem.hadith) {
+            status("رتّب أماكن الكلام والصورة…", 0.62f);
+            final double tShow = Math.min(4.0, tl.total * 0.3);
+            rd.lay = app.studio.LayoutEditor.forVideo(c, "bayt", Renderer.W, Renderer.H, (part, cv) -> {
+                rd.lay = null;
+                rd.part = part;
+                rd.draw(cv, tShow);
+                rd.part = 0;
+            });
+        }
         Bitmap frame = Bitmap.createBitmap(Renderer.W, Renderer.H, Bitmap.Config.ARGB_8888);
         Canvas cv = new Canvas(frame);
         int frames = (int) Math.ceil(total * FPS);

@@ -525,6 +525,7 @@ public class QuotesActivity extends Activity {
         look.scene = Integer.parseInt(Prefs.s(this, "q_scene", "0"));
         look.font = -1;
         look.photo = null;
+        look.lay = Layout.load(this, SEC);
         look.bw = look.style == 1;
         photos = new ArrayList<>();
         photoPick = -1;
@@ -600,6 +601,9 @@ public class QuotesActivity extends Activity {
                 return false;
             }
         });
+        TextView placeBtn = Ui.button(this, "\uD83D\uDCD0  رتّب أماكن الكلام والصورة", false, v -> openPlace());
+        col.addView(placeBtn);
+        Ui.margins(this, placeBtn, 0, 8, 0, 0);
         TextView ph = Ui.text(this, "المعاينة هي نفس الفيديو بالظبط (آخر لقطة فيه). اضغط عليها عشان تشوف الحركة.", 11, Ui.MUTE, false);
         ph.setGravity(Gravity.CENTER);
         col.addView(ph);
@@ -878,7 +882,7 @@ public class QuotesActivity extends Activity {
         QuoteRenderer.Look s = new QuoteRenderer.Look();
         s.style = look.style; s.font = look.font; s.card = look.card; s.motion = look.motion; s.reveal = look.reveal;
         s.seconds = look.seconds; s.textScale = look.textScale; s.dark = look.dark; s.bw = look.bw; s.showSource = look.showSource;
-        s.cardPos = look.cardPos; s.cardX = look.cardX;
+        s.cardPos = look.cardPos; s.cardX = look.cardX; s.lay = look.lay;
         s.text = look.text; s.person = look.person; s.source = look.source; s.lang = look.lang; s.handle = look.handle;
         s.photo = look.photo; s.fx = look.fx; s.fy = look.fy; s.scene = look.scene; s.clip = look.clip;
         return s;
@@ -1123,6 +1127,46 @@ public class QuotesActivity extends Activity {
                 });
             } catch (Exception e) {
                 ui.post(() -> photoStatus.setText("الصورة دي مش راضية تتحمّل، اختار غيرها."));
+            }
+        });
+    }
+
+    /** The same place-things screen as every section: words together, picture area, zoom and which part shows. */
+    private void openPlace() {
+        stopPlay();
+        final QuoteRenderer.Look s = snapshot();
+        s.lay = null;
+        draw.execute(() -> {
+            try {
+                QuoteRenderer r = new QuoteRenderer(this, s, 720, 1280);
+                Bitmap bg = Bitmap.createBitmap(720, 1280, Bitmap.Config.ARGB_8888);
+                bg.eraseColor(0xFF000000);
+                r.part = 1;
+                r.draw(new Canvas(bg), 1000f);
+                Bitmap fg = Bitmap.createBitmap(720, 1280, Bitmap.Config.ARGB_8888);
+                r.part = 2;
+                r.draw(new Canvas(fg), 1000f);
+                final android.graphics.RectF cb = r.cardBox();
+                r.release();
+                ui.post(() -> LayoutEditor.show(this, "رتّب أماكن الكلام والصورة", bg, fg, 720, 1280,
+                        look.lay == null ? new Layout() : look.lay, SEC, l -> {
+                            if (look.style == 0 && cb != null && (l.dx != 0 || l.dy != 0)) {
+                                // the card keeps one position: moving the words moves the card itself
+                                float cw = cb.width(), ch = cb.height();
+                                float left = cb.left + l.dx / QuoteRenderer.LW, top = cb.top + l.dy / 1920f;
+                                look.cardX = cw >= 1 ? 0.5f : clampF(left / (1 - cw), 0, 1);
+                                look.cardPos = ch >= 1 ? 0.5f : clampF(top / (1 - ch), 0, 1);
+                                Prefs.put(this, "q_cardX", String.valueOf(look.cardX));
+                                Prefs.put(this, "q_cardPos", String.valueOf(look.cardPos));
+                                l.dx = 0;
+                                l.dy = 0;
+                                l.save(this, SEC);
+                            }
+                            look.lay = l;
+                            refresh();
+                        }));
+            } catch (Exception e) {
+                ui.post(() -> toast("مقدرتش أفتح الشاشة دي دلوقتي."));
             }
         });
     }

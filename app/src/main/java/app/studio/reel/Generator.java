@@ -195,6 +195,15 @@ final class Generator {
         File out = new File(c.getCacheDir(), "render.mp4");
         if (out.exists()) out.delete();
         Renderer rd = new Renderer(c, look, tl, pr, Prefs.s(c, Prefs.HANDLE));
+        // you place the words and the picture (Studio's place-things screen), then it renders
+        status("رتّب أماكن الكلام والصورة…", 0.62f);
+        final double tShow = Math.min(4.0, tl.total * 0.3);
+        rd.lay = app.studio.LayoutEditor.forVideo(c, "reel", Renderer.W, Renderer.H, (part, cv) -> {
+            rd.lay = null;
+            rd.part = part;
+            rd.draw(cv, tShow);
+            rd.part = 0;
+        });
         Bitmap frame = Bitmap.createBitmap(Renderer.W, Renderer.H, Bitmap.Config.ARGB_8888);
         Canvas cv = new Canvas(frame);
         int frames = (int) Math.ceil(total * FPS);
