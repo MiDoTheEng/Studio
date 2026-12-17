@@ -36,7 +36,7 @@ final class QuoteRenderer {
         int style = 0;            // 0 card, 1 photo + text, 2 cinematic, 3 classic paper, 4 dark, 5 moving scene
         int scene = 0;            // which moving scene (style 5), see Scene.NAMES
         java.io.File clip;        // a real filmed background (style 5); null = the drawn scene
-        Layout lay;               // where the words and the picture sit (place-things screen); null = as designed
+        app.studio.Layout lay;    // where the words and the picture sit (place-things screen); null = as designed
         int font = -1;            // -1 = the style's own font
         int card = 0;             // card colour (style 0)
         int motion = 0;           // 0 slow zoom in, 1 slow zoom out, 2 still
@@ -210,7 +210,7 @@ final class QuoteRenderer {
         if (part == 1) return;
         cv.save();
         // the words move together (the card has its own free position, so it isn't moved twice)
-        if (part == 0 && k.style != 0) Layout.applyText(cv, k.lay, S);
+        if (part == 0 && k.style != 0) app.studio.Layout.applyText(cv, k.lay, S);
         if (t >= animEnd || k.reveal == 2) {
             cv.drawBitmap(top, 0, 0, null);
         } else {
@@ -222,12 +222,12 @@ final class QuoteRenderer {
 
     /** For the place-things screen: 0 whole frame, 1 background only, 2 words only. */
     int part = 0;
-    private Layout.Compositor comp;
+    private app.studio.Layout.Compositor comp;
 
     /** Everything under the words, with the picture layout you chose (area, zoom, which part shows). */
     private void drawBg(Canvas cv, float t) {
         if (part != 0 || k.lay == null || k.lay.plainPicture()) { drawBgRaw(cv, t); return; }
-        if (comp == null) comp = new Layout.Compositor(W, H);
+        if (comp == null) comp = new app.studio.Layout.Compositor(W, H);
         comp.draw(cv, k.lay, cc -> drawBgRaw(cc, t));
     }
 

@@ -525,7 +525,7 @@ public class QuotesActivity extends Activity {
         look.scene = Integer.parseInt(Prefs.s(this, "q_scene", "0"));
         look.font = -1;
         look.photo = null;
-        look.lay = Layout.load(this, SEC);
+        look.lay = app.studio.Layout.load(this, SEC);
         look.bw = look.style == 1;
         photos = new ArrayList<>();
         photoPick = -1;
@@ -1149,7 +1149,7 @@ public class QuotesActivity extends Activity {
                 final android.graphics.RectF cb = r.cardBox();
                 r.release();
                 ui.post(() -> LayoutEditor.show(this, "رتّب أماكن الكلام والصورة", bg, fg, 720, 1280,
-                        look.lay == null ? new Layout() : look.lay, SEC, l -> {
+                        look.lay == null ? new app.studio.Layout() : look.lay, SEC, l -> {
                             if (look.style == 0 && cb != null && (l.dx != 0 || l.dy != 0)) {
                                 // the card keeps one position: moving the words moves the card itself
                                 float cw = cb.width(), ch = cb.height();
