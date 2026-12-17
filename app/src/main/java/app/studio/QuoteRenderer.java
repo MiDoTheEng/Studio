@@ -42,6 +42,7 @@ final class QuoteRenderer {
         int reveal = 0;           // 0 line by line, 1 all together, 2 shown from the first frame
         int seconds = 0;          // 0 = by the quote's length
         float textScale = 1f, dark = 0.25f;
+        float cardPos = 1f;       // card style: 0 = at the top … 1 = low (above the Shorts buttons)
         boolean bw = false, showSource = false;
         String text = "", person = "", source = "", lang = "ar", handle = "";
         Bitmap photo;             // null = no photo
@@ -163,6 +164,18 @@ final class QuoteRenderer {
     }
 
     float duration() { return k.durationSec(); }
+
+    /** For dragging on the preview: the card position (0..1) that puts the card's middle at y (0..1 of the frame). */
+    static float cardPosFor(float yFrac, float cardFracHeight) {
+        float lh = 1920f, minTop = 230, bottomSafe = lh - 400;
+        float ch = cardFracHeight * lh;
+        float maxTop = Math.max(minTop, bottomSafe - 40 - ch);
+        float top = yFrac * lh - ch / 2;
+        return maxTop <= minTop ? 1f : Math.max(0f, Math.min(1f, (top - minTop) / (maxTop - minTop)));
+    }
+
+    /** The card's height as a share of the frame (0 when there is no card). */
+    float cardHeightFrac() { return card == null ? 0 : card.height() / LH; }
 
     /** The whole frame at time t (seconds). */
     void draw(Canvas cv, float t) {
@@ -358,8 +371,10 @@ final class QuoteRenderer {
                 nameL = make(name, np, tw, end, ar, 1f);
                 float srcH = src.isEmpty() ? 0 : 44;
                 float ch = 52 + main.getHeight() + 34 + nameL.getHeight() + srcH + 40;
-                float bottom = bottomSafe - 40;
-                card = new RectF((LW - cw) / 2f, bottom - ch, (LW + cw) / 2f, bottom);
+                // where the card sits: you choose, from near the top down to just above the Shorts buttons
+                float minTop = 230, maxTop = Math.max(minTop, bottomSafe - 40 - ch);
+                float cTop = minTop + (maxTop - minTop) * Math.max(0f, Math.min(1f, k.cardPos));
+                card = new RectF((LW - cw) / 2f, cTop, (LW + cw) / 2f, cTop + ch);
                 textX = card.left + pad;
                 textTop = card.top + 52;
                 break;

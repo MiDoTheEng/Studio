@@ -77,6 +77,8 @@ public class QuotesActivity extends Activity {
     private TextView bwChip, srcChip;
     private LinearLayout fontRow;
     private View cardBox, sceneBox;
+    private LinearLayout cardSlider;
+    private float cardHFrac = 0.3f;
     private final List<TextView> sceneChips = new ArrayList<>();
     private LinearLayout clipStrip;
     private TextView clipStatus;
@@ -513,6 +515,7 @@ public class QuotesActivity extends Activity {
         look.handle = Prefs.s(this, "q_handle", "");
         look.style = Integer.parseInt(Prefs.s(this, "q_style", "0"));
         look.card = Integer.parseInt(Prefs.s(this, "q_card", "0"));
+        try { look.cardPos = Float.parseFloat(Prefs.s(this, "q_cardPos", "1")); } catch (Exception e) { look.cardPos = 1f; }
         look.scene = Integer.parseInt(Prefs.s(this, "q_scene", "0"));
         look.font = -1;
         look.photo = null;
@@ -539,6 +542,39 @@ public class QuotesActivity extends Activity {
         plp.topMargin = Ui.dp(this, 10);
         col.addView(preview, plp);
         preview.setOnClickListener(v -> togglePlay());
+        // drag the card up or down with a finger (card style)
+        preview.setOnTouchListener(new View.OnTouchListener() {
+            float downY;
+            boolean dragging;
+            @Override public boolean onTouch(View v, android.view.MotionEvent e) {
+                if (look.style != 0) return false;
+                switch (e.getActionMasked()) {
+                    case android.view.MotionEvent.ACTION_DOWN:
+                        downY = e.getY();
+                        dragging = false;
+                        v.getParent().requestDisallowInterceptTouchEvent(true);
+                        return true;
+                    case android.view.MotionEvent.ACTION_MOVE:
+                        if (!dragging && Math.abs(e.getY() - downY) < Ui.dp(QuotesActivity.this, 6)) return true;
+                        dragging = true;
+                        look.cardPos = QuoteRenderer.cardPosFor(e.getY() / v.getHeight(), cardHFrac);
+                        renderPreview();
+                        return true;
+                    case android.view.MotionEvent.ACTION_UP:
+                    case android.view.MotionEvent.ACTION_CANCEL:
+                        v.getParent().requestDisallowInterceptTouchEvent(false);
+                        if (dragging) {
+                            Prefs.put(QuotesActivity.this, "q_cardPos", String.valueOf(look.cardPos));
+                            android.widget.SeekBar sb = cardSlider == null ? null : (android.widget.SeekBar) cardSlider.getChildAt(1);
+                            if (sb != null) sb.setProgress(Math.round(look.cardPos * 100));
+                        } else if (e.getActionMasked() == android.view.MotionEvent.ACTION_UP) {
+                            v.performClick();
+                        }
+                        return true;
+                }
+                return false;
+            }
+        });
         TextView ph = Ui.text(this, "المعاينة هي نفس الفيديو بالظبط (آخر لقطة فيه). اضغط عليها عشان تشوف الحركة.", 11, Ui.MUTE, false);
         ph.setGravity(Gravity.CENTER);
         col.addView(ph);
@@ -603,6 +639,15 @@ public class QuotesActivity extends Activity {
             cr.addView(t);
         }
         cb.addView(cr);
+        // where the card sits on the screen
+        cardSlider = Ui.slider(this, "مكان البطاقة", 100, Math.round(look.cardPos * 100), Ui.onRelease(v -> {
+            look.cardPos = v / 100f;
+            Prefs.put(this, "q_cardPos", String.valueOf(look.cardPos));
+            refresh();
+        }));
+        cb.addView(cardSlider);
+        TextView ch = Ui.text(this, "فوق ← → تحت · أو اسحب البطاقة بصباعك على المعاينة", 11, Ui.MUTE, false);
+        cb.addView(ch);
         cardBox = cb;
         cardBox.setVisibility(look.style == 0 ? View.VISIBLE : View.GONE);
         col.addView(cb);
@@ -814,6 +859,7 @@ public class QuotesActivity extends Activity {
         QuoteRenderer.Look s = new QuoteRenderer.Look();
         s.style = look.style; s.font = look.font; s.card = look.card; s.motion = look.motion; s.reveal = look.reveal;
         s.seconds = look.seconds; s.textScale = look.textScale; s.dark = look.dark; s.bw = look.bw; s.showSource = look.showSource;
+        s.cardPos = look.cardPos;
         s.text = look.text; s.person = look.person; s.source = look.source; s.lang = look.lang; s.handle = look.handle;
         s.photo = look.photo; s.fx = look.fx; s.fy = look.fy; s.scene = look.scene; s.clip = look.clip;
         return s;
@@ -829,7 +875,9 @@ public class QuotesActivity extends Activity {
                 QuoteRenderer r = new QuoteRenderer(this, s, 540, 960);
                 Bitmap b = Bitmap.createBitmap(540, 960, Bitmap.Config.ARGB_8888);
                 r.draw(new Canvas(b), 1000f);
+                float chf = r.cardHeightFrac();
                 r.release();
+                if (chf > 0) cardHFrac = chf;
                 ui.post(() -> { if (g == gen && preview != null) preview.setImageBitmap(b); });
             } catch (Exception ignored) { }
         });
