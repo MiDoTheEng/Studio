@@ -522,6 +522,8 @@ public class QuotesActivity extends Activity {
         look.card = Integer.parseInt(Prefs.s(this, "q_card", "0"));
         try { look.cardPos = Float.parseFloat(Prefs.s(this, "q_cardPos", "0.78")); } catch (Exception e) { look.cardPos = 0.78f; }
         try { look.cardX = Float.parseFloat(Prefs.s(this, "q_cardX", "0.5")); } catch (Exception e) { look.cardX = 0.5f; }
+        try { look.cardColor = Integer.parseInt(Prefs.s(this, "q_cardColor", "0")); } catch (Exception e) { look.cardColor = 0; }
+        try { look.cardAlpha = Integer.parseInt(Prefs.s(this, "q_cardAlpha", "100")); } catch (Exception e) { look.cardAlpha = 100; }
         look.scene = Integer.parseInt(Prefs.s(this, "q_scene", "0"));
         look.font = -1;
         look.photo = null;
@@ -658,16 +660,51 @@ public class QuotesActivity extends Activity {
         LinearLayout cr = Ui.row(this);
         for (int i = 0; i < QuoteRenderer.CARD_NAMES.length; i++) {
             final int idx = i;
-            TextView t = Ui.chip(this, QuoteRenderer.CARD_NAMES[i], look.card == i, v -> {
+            TextView t = Ui.chip(this, QuoteRenderer.CARD_NAMES[i], look.cardColor == 0 && look.card == i, v -> {
                 look.card = idx;
+                look.cardColor = 0;
                 Prefs.put(this, "q_card", String.valueOf(idx));
+                Prefs.put(this, "q_cardColor", "0");
                 pick(cardChips, idx);
+                markSwatch();
                 refresh();
             });
             cardChips.add(t);
             cr.addView(t);
         }
         cb.addView(cr);
+
+        // your own colour: ready swatches + any colour you like
+        TextView ol = Ui.text(this, "أو لون من عندك", 12, Ui.MUTE, false);
+        cb.addView(ol);
+        Ui.margins(this, ol, 2, 12, 2, 6);
+        LinearLayout swr = Ui.row(this);
+        swr.setGravity(Gravity.CENTER_VERTICAL);
+        swatches.clear();
+        for (int col0 : QuoteRenderer.CARD_SWATCH) {
+            View sw = new View(this);
+            sw.setTag(col0);
+            sw.setOnClickListener(v -> setCardColor(col0));
+            swatches.add(sw);
+            LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(Ui.dp(this, 34), Ui.dp(this, 34));
+            sl.setMarginEnd(Ui.dp(this, 8));
+            swr.addView(sw, sl);
+        }
+        TextView any = Ui.chip(this, "🎨 لون تاني", false, v -> pickAnyColor());
+        swr.addView(any);
+        cb.addView(Ui.strip(this, swr));
+        markSwatch();
+        LinearLayout alphaRow = Ui.slider(this, "قوة اللون", 70, look.cardAlpha - 30, new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(android.widget.SeekBar sb, int v, boolean user) {
+                if (!user) return;
+                look.cardAlpha = 30 + v;
+                refresh();
+            }
+            @Override public void onStartTrackingTouch(android.widget.SeekBar sb) { }
+            @Override public void onStopTrackingTouch(android.widget.SeekBar sb) { Prefs.put(QuotesActivity.this, "q_cardAlpha", String.valueOf(look.cardAlpha)); }
+        });
+        cb.addView(alphaRow);
+        Ui.margins(this, alphaRow, 0, 10, 0, 0);
 
         TextView ch = Ui.text(this, "اسحب البطاقة بصباعك على المعاينة لأي مكان — لحد آخر الصورة من كل ناحية", 11, Ui.MUTE, false);
         cb.addView(ch);
@@ -841,6 +878,64 @@ public class QuotesActivity extends Activity {
     }
 
     /** Lights one chip of a group (-1 = the style's own font). */
+    private final List<View> swatches = new ArrayList<>();
+
+    /** Round colour dots; the chosen one gets a gold ring. */
+    private void markSwatch() {
+        for (View v : swatches) {
+            int col0 = (Integer) v.getTag();
+            android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+            g.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+            g.setColor(col0);
+            boolean on = look.cardColor == col0;
+            g.setStroke(Ui.dp(this, on ? 3 : 1), on ? Ui.GOLD : Ui.LINE);
+            v.setBackground(g);
+        }
+    }
+
+    private void setCardColor(int col0) {
+        look.cardColor = 0xFF000000 | col0;
+        Prefs.put(this, "q_cardColor", String.valueOf(look.cardColor));
+        pick(cardChips, -1);
+        markSwatch();
+        refresh();
+    }
+
+    /** Any colour: hue, colour strength and light/dark, with a live sample. */
+    private void pickAnyColor() {
+        float[] hsv = new float[3];
+        android.graphics.Color.colorToHSV(look.cardColor != 0 ? look.cardColor : 0xFFEBE1C9, hsv);
+        LinearLayout box = Ui.col(this);
+        int p = Ui.dp(this, 18);
+        box.setPadding(p, p, p, 0);
+        View sample = new View(this);
+        box.addView(sample, new LinearLayout.LayoutParams(-1, Ui.dp(this, 56)));
+        Runnable paint = () -> sample.setBackground(Ui.round(this, android.graphics.Color.HSVToColor(hsv), 14));
+        paint.run();
+        int[][] spec = {{360, Math.round(hsv[0])}, {100, Math.round(hsv[1] * 100)}, {100, Math.round(hsv[2] * 100)}};
+        String[] names = {"اللون", "التشبّع", "الفاتح/الغامق"};
+        for (int i = 0; i < 3; i++) {
+            final int idx = i;
+            LinearLayout r = Ui.slider(this, names[i], spec[i][0], spec[i][1], new android.widget.SeekBar.OnSeekBarChangeListener() {
+                @Override public void onProgressChanged(android.widget.SeekBar sb, int v, boolean user) {
+                    if (idx == 0) hsv[0] = v; else hsv[idx] = v / 100f;
+                    paint.run();
+                }
+                @Override public void onStartTrackingTouch(android.widget.SeekBar sb) { }
+                @Override public void onStopTrackingTouch(android.widget.SeekBar sb) { }
+            });
+            box.addView(r);
+            Ui.margins(this, r, 0, 12, 0, 0);
+        }
+        Fonts.follow(box);
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("لون البطاقة")
+                .setView(box)
+                .setPositiveButton("تمام", (d, w) -> setCardColor(android.graphics.Color.HSVToColor(hsv)))
+                .setNegativeButton("إلغاء", null)
+                .show();
+    }
+
     private void pick(List<TextView> group, int idx) {
         if (group == fontChips) {
             boolean a = look.ar();

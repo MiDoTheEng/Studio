@@ -39,6 +39,8 @@ final class QuoteRenderer {
         app.studio.Layout lay;    // where the words and the picture sit (place-things screen); null = as designed
         int font = -1;            // -1 = the style's own font
         int card = 0;             // card colour (style 0)
+        int cardColor = 0;        // your own card colour (RGB); 0 = the preset above
+        int cardAlpha = 100;      // how solid the card is, 30..100 %
         int motion = 0;           // 0 slow zoom in, 1 slow zoom out, 2 still
         int reveal = 0;           // 0 line by line, 1 all together, 2 shown from the first frame
         int seconds = 0;          // 0 = by the quote's length
@@ -72,6 +74,32 @@ final class QuoteRenderer {
     static final int[] CARD_BG = {0xFFEBE1C9, 0xFFF7F5F0, 0xE6121214, 0xD9FFFFFF};
     static final int[] CARD_TXT = {0xFF1E1B16, 0xFF141414, 0xFFF4F0E8, 0xFF141414};
     static final int[] CARD_NAME = {0xFFA3241C, 0xFFA3241C, 0xFFE8B86D, 0xFF8A1F18};
+    /** Ready colours for the card (your own colour). */
+    static final int[] CARD_SWATCH = {0xFFEBE1C9, 0xFFF7F5F0, 0xFFF3D9C4, 0xFFE9D8A6, 0xFFD9E4D0, 0xFFCFE0E8, 0xFFE6D3E3,
+            0xFF7A1F1F, 0xFF5C3A21, 0xFF1F3B2E, 0xFF1B2A44, 0xFF2D2140, 0xFF3A3A3A, 0xFF121214};
+
+    private boolean cardLight() {
+        int c = k.cardColor != 0 ? k.cardColor : CARD_BG[k.card];
+        if (k.cardColor == 0 && k.card == 2) return false;
+        double l = (0.299 * Color.red(c) + 0.587 * Color.green(c) + 0.114 * Color.blue(c)) / 255.0;
+        return l > 0.55;
+    }
+
+    private int cardBg() {
+        int base = k.cardColor != 0 ? (0xFF000000 | k.cardColor) : CARD_BG[k.card];
+        int a = Math.round(Color.alpha(base) * Math.max(30, Math.min(100, k.cardAlpha)) / 100f);
+        return (base & 0x00FFFFFF) | (a << 24);
+    }
+
+    private int cardTxt() {
+        if (k.cardColor == 0) return CARD_TXT[k.card];
+        return cardLight() ? 0xFF1A1714 : 0xFFF4F0E8;
+    }
+
+    private int cardNameColor() {
+        if (k.cardColor == 0) return CARD_NAME[k.card];
+        return cardLight() ? 0xFF9A2A1E : 0xFFE8B86D;
+    }
 
     static final float LW = 1080f;
     static final int FPS = 30;
@@ -420,10 +448,10 @@ final class QuoteRenderer {
                 // same card size; as many words per line as fit, so the fewest lines
                 int cw = 940, pad = 44;
                 int tw = cw - pad * 2;
-                textColor = CARD_TXT[k.card];
+                textColor = cardTxt();
                 main = fit(tp, ar ? 56 : 50, 34, tw, 640, start, spacing);
                 np.setTextSize(ar ? 38 : 34);
-                np.setColor(CARD_NAME[k.card]);
+                np.setColor(cardNameColor());
                 nameL = make(name, np, tw, end, ar, 1f);
                 float srcH = src.isEmpty() ? 0 : 44;
                 float ch = 52 + main.getHeight() + 34 + nameL.getHeight() + srcH + 40;
@@ -455,7 +483,7 @@ final class QuoteRenderer {
         else if (k.style == 3) nameY = textBottom + 50;
         else nameY = textBottom + (k.style == 1 ? 40 : 34);
         if (!src.isEmpty()) {
-            sp.setColor(k.style == 0 ? Ui.alpha(CARD_TXT[k.card], 0.6f) : k.style == 1 || k.style == 3 ? 0x99111111 : 0xB3FFFFFF);
+            sp.setColor(k.style == 0 ? Ui.alpha(cardTxt(), 0.6f) : k.style == 1 || k.style == 3 ? 0x99111111 : 0xB3FFFFFF);
             Layout.Alignment al = nameL.getAlignment();
             sourceL = make(src, sp, nameL.getWidth(), al, ar, 1f);
             sourceY = nameY + nameL.getHeight() + 10;
@@ -613,10 +641,11 @@ final class QuoteRenderer {
                     float dy = (1 - cardIn) * 70;
                     RectF r = new RectF(card.left, card.top + dy, card.right, card.bottom + dy);
                     Paint cp = new Paint(Paint.ANTI_ALIAS_FLAG);
-                    cp.setColor(CARD_BG[k.card]);
-                    cp.setAlpha(Math.round(Color.alpha(CARD_BG[k.card]) * cardIn));
+                    int bg = cardBg();
+                    cp.setColor(bg);
+                    cp.setAlpha(Math.round(Color.alpha(bg) * cardIn));
                     cv.drawRoundRect(r, 22, 22, cp);
-                    if (k.card == 3) {   // glass: a thin light edge
+                    if (k.cardColor == 0 && k.card == 3) {   // glass: a thin light edge
                         Paint e = new Paint(Paint.ANTI_ALIAS_FLAG);
                         e.setStyle(Paint.Style.STROKE);
                         e.setStrokeWidth(2);

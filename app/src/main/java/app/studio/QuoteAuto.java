@@ -36,6 +36,8 @@ final class QuoteAuto {
         try { look.scene = Integer.parseInt(Prefs.s(c, "q_scene", "0")); } catch (Exception e) { look.scene = 0; }
         try { look.cardPos = Float.parseFloat(Prefs.s(c, "q_cardPos", "0.78")); } catch (Exception e) { look.cardPos = 0.78f; }
         try { look.cardX = Float.parseFloat(Prefs.s(c, "q_cardX", "0.5")); } catch (Exception e) { look.cardX = 0.5f; }
+        try { look.cardColor = Integer.parseInt(Prefs.s(c, "q_cardColor", "0")); } catch (Exception e) { look.cardColor = 0; }
+        try { look.cardAlpha = Integer.parseInt(Prefs.s(c, "q_cardAlpha", "100")); } catch (Exception e) { look.cardAlpha = 100; }
         look.font = -1;
         look.bw = look.style == 1;
         look.lay = Layout.load(c, "quotes");
