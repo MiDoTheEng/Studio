@@ -36,6 +36,9 @@ public final class LayoutEditor {
 
     private static WeakReference<Activity> current = new WeakReference<>(null);
 
+    /** True on a thread making a video in auto mode: never stop to ask, use the saved layout. */
+    public static final ThreadLocal<Boolean> AUTO = ThreadLocal.withInitial(() -> false);
+
     /** A section screen tells the gate it is in front (so the editor can open over it). */
     public static void attach(Activity a) { current = new WeakReference<>(a); }
 
@@ -72,7 +75,7 @@ public final class LayoutEditor {
     public static Layout forVideo(Context c, String section, int W, int H, PartDrawer d) {
         Layout saved = Layout.load(c, section);
         Activity a = current.get();
-        if (a == null || a.isFinishing() || !Layout.askEachTime(c, section)) return saved;
+        if (AUTO.get() || a == null || a.isFinishing() || !Layout.askEachTime(c, section)) return saved;
         Bitmap bg = null, fg = null;
         try {
             bg = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);

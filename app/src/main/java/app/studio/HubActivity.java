@@ -92,7 +92,25 @@ public class HubActivity extends Activity {
         col.addView(slot, new LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT));
         Ui.margins(this, slot, 0, 12, 0, 0);
 
+        // auto mode: Studio makes the videos by itself at their times
+        LinearLayout auto = Ui.col(this);
+        auto.setPadding(Ui.dp(this, 16), Ui.dp(this, 14), Ui.dp(this, 16), Ui.dp(this, 14));
+        GradientDrawable ag = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{Ui.alpha(0xFF9BE7C4, 0.20f), Ui.CARD});
+        ag.setCornerRadius(Ui.dp(this, 22));
+        ag.setStroke(Ui.dp(this, 1), Ui.alpha(0xFF9BE7C4, 0.35f));
+        Ui.pressable(this, auto, ag);
+        auto.addView(Ui.text(this, "⚡ تلقائي", 20, Ui.TXT, true));
+        auto.addView(Ui.text(this, "Studio يعمل الفيديوهات لوحده في مواعيدها ويقولك «جاهز»", 12, Ui.MUTE, false));
+        autoNext = Ui.text(this, "", 11, 0xFF9BE7C4, true);
+        auto.addView(autoNext);
+        Ui.margins(this, autoNext, 0, 8, 0, 0);
+        auto.setOnClickListener(v -> startActivity(new Intent(this, AutoActivity.class)));
+        col.addView(auto, new LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT));
+        Ui.margins(this, auto, 0, 12, 0, 0);
     }
+
+    private TextView autoNext;
 
     private View tile(int i) {
         LinearLayout t = Ui.col(this);
@@ -149,6 +167,7 @@ public class HubActivity extends Activity {
     private void refreshLast() {
         long[] own = new long[4];
         lastViews[4].setText(nextSlot());
+        if (autoNext != null) autoNext.setText(AutoActivity.nextText(this));
         for (int i = 0; i < 4; i++) {
             own[i] = Prefs.last(this, Prefs.SECTIONS[i]);
             lastViews[i].setText(Ui.ago(own[i]));
@@ -162,6 +181,7 @@ public class HubActivity extends Activity {
             }
             // keep the next posting reminder armed (one alarm, no background service)
             try { app.studio.slot.Reminders.INSTANCE.reschedule(this); } catch (Throwable ignored) { }
+            Auto.schedule(this);
             ui.post(() -> { for (int i = 0; i < 4; i++) lastViews[i].setText(Ui.ago(t[i])); });
         });
     }

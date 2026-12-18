@@ -8,6 +8,9 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Slot: one alarm at a time, only for the next posting slot; no background service -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
 
     <application
@@ -97,6 +100,18 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/subs_widget_info" />
         </receiver>
         <receiver android:name=".slot.BootReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+        <activity android:name=".AutoActivity" android:exported="false" />
+        <activity android:name=".AutoReadyActivity" android:exported="false" android:taskAffinity="app.studio.ready" />
+        <service android:name=".AutoService" android:exported="false" android:foregroundServiceType="dataSync" />
+        <receiver android:name=".AutoReceiver" android:exported="false" />
+        <receiver android:name=".AutoBoot" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.TIME_SET" />
