@@ -14,6 +14,7 @@
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
 
     <application
+        android:name=".App"
         android:label="Studio"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
@@ -109,6 +110,7 @@
         </receiver>
         <activity android:name=".AutoActivity" android:exported="false" />
         <activity android:name=".AutoReadyActivity" android:exported="false" android:taskAffinity="app.studio.ready" />
+        <service android:name=".Busy" android:exported="false" android:foregroundServiceType="dataSync" />
         <service android:name=".AutoService" android:exported="false" android:foregroundServiceType="dataSync" />
         <receiver android:name=".AutoReceiver" android:exported="false" />
         <receiver android:name=".AutoBoot" android:exported="true">

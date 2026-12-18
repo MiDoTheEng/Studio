@@ -42,10 +42,17 @@ final class Producer {
     Producer(Context c, Script s, Listener l) {
         this.c = c.getApplicationContext();
         this.s = s;
-        this.l = l;
+        this.l = (t, p, pv) -> { app.studio.Busy.progress(this.c, p); l.onStatus(t, p, pv); };
     }
 
     Result run() throws Exception {
+        app.studio.Busy.begin(c, "كورة", MainActivity.class);
+        boolean ok = false;
+        try { Result r = run0(); ok = true; return r; }
+        finally { app.studio.Busy.end(c, ok); }
+    }
+
+    private Result run0() throws Exception {
         long seed = System.nanoTime();
         Random r = new Random(seed);
         float speed = Prefs.speed(c);

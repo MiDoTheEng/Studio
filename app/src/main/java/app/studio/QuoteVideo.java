@@ -24,6 +24,18 @@ final class QuoteVideo {
     private QuoteVideo() {}
 
     static Uri make(Context c, QuoteRenderer.Look look, Progress pr) throws Exception {
+        Busy.begin(c, "اقتباسات", QuotesActivity.class);
+        boolean ok = false;
+        try {
+            Uri u = make0(c, look, f -> { Busy.progress(c, f); if (pr != null) pr.at(f); });
+            ok = true;
+            return u;
+        } finally {
+            Busy.end(c, ok);
+        }
+    }
+
+    private static Uri make0(Context c, QuoteRenderer.Look look, Progress pr) throws Exception {
         File tmp = new File(c.getCacheDir(), "quote.mp4");
         tmp.delete();
         VideoEncoder enc = VideoEncoder.open(tmp, QuoteRenderer.FPS);

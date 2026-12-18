@@ -51,12 +51,19 @@ final class Generator {
     Generator(Context c, Poem poem, Listener l) {
         this.c = c.getApplicationContext();
         this.poem = poem;
-        this.l = l;
+        this.l = (t, p, pv) -> { app.studio.Busy.progress(this.c, p); l.onStatus(t, p, pv); };
     }
 
     boolean newTake = false;   // re-record the voice instead of reusing the saved recording
 
     Result run() throws Exception {
+        app.studio.Busy.begin(c, "بيت", MainActivity.class);
+        boolean ok = false;
+        try { Result r = run0(); ok = true; return r; }
+        finally { app.studio.Busy.end(c, ok); }
+    }
+
+    private Result run0() throws Exception {
         Tts.fresh = newTake;
         Renderer.setWide(false);   // planning (screen-sized parts) is always done for the Shorts frame
         try { return runInner(); } finally { Tts.fresh = false; Renderer.setWide(false); }

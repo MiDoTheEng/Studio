@@ -48,10 +48,17 @@ final class Generator {
     Generator(Context c, Project pr, Listener l) {
         this.c = c.getApplicationContext();
         this.pr = pr;
-        this.l = l;
+        this.l = (t, p, pv) -> { app.studio.Busy.progress(this.c, p); l.onStatus(t, p, pv); };
     }
 
     Result run() throws Exception {
+        app.studio.Busy.begin(c, "Reel", MainActivity.class);
+        boolean ok = false;
+        try { Result r = run0(); ok = true; return r; }
+        finally { app.studio.Busy.end(c, ok); }
+    }
+
+    private Result run0() throws Exception {
         int n = pr.scenes.size();
 
         // ---- 0. photos (free-licence ones the person kept in the review)
