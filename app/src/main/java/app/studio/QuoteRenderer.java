@@ -417,11 +417,11 @@ final class QuoteRenderer {
             }
             default: {  // card over a full photo (the most common look)
                 box = new RectF(0, 0, LW, LH);
-                // wide card, slim margins: as many words per line as fit, so the fewest lines
-                int cw = (int) LW - 50, pad = 42;
+                // same card size; as many words per line as fit, so the fewest lines
+                int cw = 940, pad = 44;
                 int tw = cw - pad * 2;
                 textColor = CARD_TXT[k.card];
-                main = fit(tp, ar ? 58 : 52, 36, tw, 640, start, spacing);
+                main = fit(tp, ar ? 56 : 50, 34, tw, 640, start, spacing);
                 np.setTextSize(ar ? 38 : 34);
                 np.setColor(CARD_NAME[k.card]);
                 nameL = make(name, np, tw, end, ar, 1f);
