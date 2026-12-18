@@ -502,13 +502,13 @@ public class MainActivity extends Activity {
                         msg = "⏱  Ayat " + a + "–" + b + ": about " + (t < 60 ? Math.round(t) + " seconds" : mmss(t)) + about
                                 + (t > 180 ? "\n🎬  Normal YouTube video (landscape 16:9)" : t > 60 ? "\n📱  YouTube Short (portrait 9:16) — over a minute"
                                 : "\n📱  YouTube Short (portrait 9:16)")
-                                + (t > 15 * 60 ? "\n⚠  Over 15 minutes — too long for the app. Choose fewer ayat." : "");
+                                + (t > 15 * 60 ? "\n✂  Over 15 minutes — made as " + (int) Math.ceil(t / (14 * 60)) + " parts, cut between ayat. Put them one after another in CapCut and they play as one video." : "");
                     }
                 } else if (full) {
                     double t = 0.15 + 1.2 + (Quran.needsBasmala(s, 1) ? basmala + gap : 0);
                     for (double x : d) t += x + gap;
                     msg = "⏱  Whole surah: about " + mmss(t) + about + "\n🎬  Normal YouTube video (landscape 16:9)"
-                            + (t > 15 * 60 ? "\n⚠  Over 15 minutes — too long for the app. Pick a shorter surah." : "");
+                            + (t > 15 * 60 ? "\n✂  Over 15 minutes — made as " + (int) Math.ceil(t / (14 * 60)) + " parts, cut between ayat. Put them one after another in CapCut and they play as one video." : "");
                 } else {
                     double t = 0.15 + 1.2 + (Quran.needsBasmala(s, a) ? basmala + gap : 0);
                     int last = a - 1;
@@ -1407,7 +1407,17 @@ public class MainActivity extends Activity {
         ex.submit(() -> {
             try {
                 Generator.Result r = g.run();
-                ui.post(() -> { done(); showResult(r.uri, r.title, r.description, r.seconds, false); });
+                ui.post(() -> {
+                    done();
+                    showResult(r.uri, r.title, r.description, r.seconds, false);
+                    if (r.parts > 1) new android.app.AlertDialog.Builder(this)
+                            .setTitle("اتعمل " + r.parts + " أجزاء")
+                            .setMessage("محفوظين في Movies/Bayt بالترتيب (part1of" + r.parts + "، part2of" + r.parts + "…).\n\n"
+                                    + "في CapCut: New project ← اختار الأجزاء بالترتيب ← Add. كل جزء بيبدأ بعد اللي قبله على طول، "
+                                    + "من غير ما تضيف أي Transition بينهم.\n\nالعنوان والوصف اللي تحت للجزء الأخير؛ "
+                                    + "لو هتنشرهم فيديو واحد شيل كلمة «الجزء» من العنوان.")
+                            .setPositiveButton("تمام", null).show();
+                });
             } catch (InterruptedException e) {
                 ui.post(() -> { done(); toast("Cancelled."); back(); });
             } catch (Throwable e) {

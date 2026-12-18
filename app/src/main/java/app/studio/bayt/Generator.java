@@ -38,11 +38,13 @@ final class Generator {
         String title, description;
         double seconds;
         String look;
+        int parts = 1;          // a long recitation made as several videos (to join in CapCut)
+        List<Uri> partUris = new ArrayList<>();
     }
 
     private final Context c;
     private final Poem poem;
-    private final Listener l;
+    private Listener l;
     volatile boolean cancelled;
     private Nature.Photo naturePhoto;
 
@@ -203,7 +205,7 @@ final class Generator {
         File out = new File(c.getCacheDir(), "render.mp4");
         if (out.exists()) out.delete();
         // over 3 minutes it can't be a Short: make a normal (landscape 16:9) YouTube video instead
-        Renderer.setWide(total > 180 || poem.fullSurah);   // a whole surah is always a normal video, even a short surah
+        Renderer.setWide(forceWide || total > 180 || poem.fullSurah);   // a whole surah is always a normal video, even a short surah
         Renderer rd = new Renderer(c, rc, tl, poem, handle);
         if (storyPhotos != null && !storyPhotos.isEmpty()) rd.setGallery(storyPhotos);
         else if (naturePhoto != null) rd.setPhoto(naturePhoto);
@@ -244,7 +246,8 @@ final class Generator {
 
         // ---- 5. save
         status("Saving…", 0.98f);
-        String name = "Bayt_" + new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new Date()) + ".mp4";
+        String name = "Bayt_" + (partTag.isEmpty() ? "" : partTag + "_")
+                + new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new Date()) + ".mp4";
         Uri uri = saveToMovies(out, name);
         out.delete();
 
@@ -284,6 +287,125 @@ final class Generator {
 
     private int[] nextPos;   // where this reciter continues next time (saved after the video is made)
 
+    static final double PART_MAX = 14 * 60;   // each part stays under this (and so under FULL_MAX)
+    private boolean forceWide;                // every part of a long recitation is landscape, even a short last part
+    private String partTag = "";              // "S2_part1of4" in the file name, so the parts sort in order
+
+    /** Seconds of each piece's recitation (no gaps), measured once without keeping the sound in memory. */
+    private double[] measure(String folder, List<Piece> pieces) throws Exception {
+        double[] d = new double[pieces.size()];
+        for (int i = 0; i < pieces.size(); i++) {
+            checkCancel();
+            Piece pc = pieces.get(i);
+            status("Measuring the recitation " + (i + 1) + " of " + pieces.size() + "…", 0.01f + 0.08f * i / pieces.size());
+            float[] full = qclip(pc.basmala ? Quran.audio(c, folder, 1, 1) : Quran.audio(c, folder, pc.s, pc.a));
+            int i0 = (int) Math.max(0, Math.min(full.length, pc.t0 * AudioTools.SR));
+            int i1 = pc.t1 < 0 ? full.length : (int) Math.max(i0, Math.min(full.length, pc.t1 * AudioTools.SR));
+            d[i] = (i1 - i0) / (double) AudioTools.SR;
+        }
+        return d;
+    }
+
+    /**
+     * A recitation longer than 15 minutes is cut into equal-ish parts (each under 14 minutes), always between two
+     * ayat — never inside one — and the basmala stays with the first ayah. One part = the whole thing if it fits.
+     */
+    private List<List<Piece>> splitLong(String folder, List<Piece> pieces) throws Exception {
+        List<List<Piece>> out = new ArrayList<>();
+        double[] d = measure(folder, pieces);
+        double total = LEAD + TAIL - GAP;
+        for (double x : d) total += x + GAP;
+        if (total <= FULL_MAX) { out.add(pieces); return out; }
+        int n = (int) Math.ceil(total / PART_MAX);
+        double target = total / n;
+        List<Piece> cur = new ArrayList<>();
+        double len = 0;
+        for (int i = 0; i < pieces.size(); i++) {
+            Piece pc = pieces.get(i);
+            boolean hasAyah = false;
+            for (Piece q : cur) if (!q.basmala) hasAyah = true;
+            if (hasAyah && !pc.basmala && len + d[i] > target) { out.add(cur); cur = new ArrayList<>(); len = 0; }
+            cur.add(pc);
+            len += d[i] + GAP;
+        }
+        if (!cur.isEmpty()) out.add(cur);
+        return out;
+    }
+
+    /**
+     * Makes each part as its own video with one look (same design, font and scenes), so laid end to end in CapCut
+     * they play as one: inside the joins there's no extra silence — the end of a part and the start of the next
+     * add up to the normal pause between two ayat.
+     */
+    private Result runParts(String folder, List<List<Piece>> parts, boolean ranged) throws Exception {
+        int n = parts.size(), s = poem.quranSurah;
+        boolean full = poem.fullSurah;
+        Recipe rc = quranLook();
+        String photoCredit = naturePhoto != null && !naturePhoto.photographer.isEmpty() ? "\n\nالصورة: " + naturePhoto.photographer : "";
+        // nature scenes for a ~14-minute video, shared by every part
+        if (naturePhoto != null) {
+            List<Nature.Photo> g = new ArrayList<>();
+            g.add(naturePhoto);
+            Random rr = new Random(rc.seed + 7);
+            for (int i = 1; i < 16; i++) {
+                checkCancel();
+                status("Finding nature scene " + (i + 1) + " of 16…", 0.1f);
+                try { g.add(Nature.fetch(c, rr)); } catch (Exception e) { break; }
+            }
+            if (g.size() > 1) storyPhotos = g;
+        }
+        List<Nature.Photo> scenes = storyPhotos;
+        Result last = null;
+        List<Uri> uris = new ArrayList<>();
+        double sum = 0;
+        forceWide = true;
+        VideoEncoder.longVideo = true;
+        final Listener outer = l;
+        try {
+            for (int i = 0; i < n; i++) {
+                List<Piece> pp = parts.get(i);
+                final int pi = i;
+                // each part's progress shown as a share of the whole
+                l = (msg, p, pv) -> outer.onStatus("Part " + (pi + 1) + " of " + n + " — " + msg, (pi + p) / n, pv);
+                Piece f = null, z = null;
+                for (Piece q : pp) if (!q.basmala) { if (f == null) f = q; z = q; }
+                poem.fullSurah = false;
+                Quran.describe(poem, s, f.a, s, z.a, false);
+                poem.fullSurah = full;
+                String whole = full ? Quran.surahTitle(s) + " كاملة" : Quran.surahTitle(s);
+                poem.title = whole + " | الجزء " + Quran.digits(i + 1) + " من " + Quran.digits(n) + " | " + Quran.RECITERS[Quran.reciterIndex(folder)][2];
+                poem.description += "\nالجزء " + Quran.digits(i + 1) + " من " + Quran.digits(n)
+                        + "\n" + Quran.credit(c, folder) + photoCredit;
+                if (scenes != null && scenes.size() > 1) {   // each part opens on a different scene
+                    storyPhotos = new ArrayList<>(scenes);
+                    java.util.Collections.rotate(storyPhotos, -i * 4);
+                }
+                poem.verses.clear();
+                partTag = "S" + s + "_part" + (i + 1) + "of" + n;
+                Timeline tl = new Timeline();
+                List<float[]> placed = new ArrayList<>();
+                List<Double> starts = new ArrayList<>();
+                double lead = i == 0 ? LEAD : GAP / 2, tail = i == n - 1 ? TAIL : GAP / 2;
+                double t = addPieces(folder, pp, tl, placed, starts, lead, 0.02f, 0.3f);
+                double total = t - GAP + tail;
+                last = finishQuran(rc, tl, placed, starts, total, Prefs.s(c, Prefs.Q_HANDLE));
+                uris.add(last.uri);
+                sum += total;
+            }
+        } finally {
+            l = outer;
+            forceWide = false;
+            partTag = "";
+            VideoEncoder.longVideo = false;
+            poem.fullSurah = full;
+        }
+        last.parts = n;
+        last.partUris = uris;
+        last.seconds = Math.max(181, last.seconds);
+        if (ranged && poem.rangeTo < Quran.COUNTS[s - 1]) Quran.savePosition(c, folder, s, poem.rangeTo + 1, 0, 0);
+        return last;
+    }
+
     private Result runQuran() throws Exception {
         poem.verses.clear();
         String folder = poem.reciter.isEmpty() ? Quran.RECITERS[0][0] : poem.reciter;
@@ -308,6 +430,10 @@ final class Generator {
         } else {
             JSONArray arr = new JSONArray(poem.pieces);
             for (int i = 0; i < arr.length(); i++) pieces.add(Piece.of(arr.getJSONObject(i)));
+        }
+        if (poem.fullSurah || ranged) {   // over 15 minutes: several parts that join seamlessly
+            List<List<Piece>> parts = splitLong(folder, pieces);
+            if (parts.size() > 1) return runParts(folder, parts, ranged);
         }
         Recipe rc = quranLook();
         Timeline tl = new Timeline();
