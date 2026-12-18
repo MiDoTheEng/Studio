@@ -121,7 +121,7 @@ public class AutoActivity extends Activity {
         TextView now = Ui.button(this, "اعمله دلوقتي (تجربة)", false, v -> {
             Intent s = new Intent(this, AutoService.class).putExtra("job", j.id).putExtra("slot", 0L);
             startForegroundService(s);
-            Toast.makeText(this, "بدأ — هيجيلك إشعار لما يخلص", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, AutoService.running ? "اتضاف للطابور — هيتعمل بعد اللي شغال" : "بدأ — تابعه من الإشعار", Toast.LENGTH_LONG).show();
         });
         acts.addView(now, Ui.weight(1));
         TextView del = Ui.button(this, "حذف", false, v -> new AlertDialog.Builder(this)

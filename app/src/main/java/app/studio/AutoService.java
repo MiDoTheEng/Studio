@@ -12,66 +12,95 @@ import android.content.pm.ServiceInfo;
 import android.net.ConnectivityManager;
 import android.net.NetworkCapabilities;
 import android.os.BatteryManager;
-import android.os.Build;
 import android.os.IBinder;
 import android.os.PowerManager;
 
+import java.util.ArrayDeque;
+
 /**
- * Makes one auto video in the background, then tells you it's ready (tap → open it in YouTube). It runs only while
- * that video is being made, then stops; the next one is a single alarm.
+ * Makes auto videos in the background, ONE AT A TIME: pressing "now" on several jobs puts them in a queue
+ * (the notification shows "1 of 3" and a progress bar). When each is done you get "الفيديو جاهز".
+ * It runs only while there's work, then stops; the next scheduled one is a single alarm.
  */
 public class AutoService extends Service {
     static final String CH_WORK = "auto_work", CH_READY = "auto_ready";
-    private volatile boolean busy;
+    static final int ID = 77;
+    static volatile boolean running;
+    private static final ArrayDeque<Intent> queue = new ArrayDeque<>();
+    static volatile int done, total;   // for "1 of 3"
+    private Thread worker;
 
     @Override public IBinder onBind(Intent i) { return null; }
 
     @Override
     public int onStartCommand(Intent i, int flags, int startId) {
         channels(this);
-        Notification n = new Notification.Builder(this, CH_WORK)
-                .setSmallIcon(android.R.drawable.stat_sys_download)
-                .setContentTitle("Studio بيعمل فيديو لوحده…")
-                .setOngoing(true)
-                .build();
-        if (Build.VERSION.SDK_INT >= 29) startForeground(77, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
-        else startForeground(77, n);
-        if (busy || i == null) { if (!busy) stopSelf(); return START_NOT_STICKY; }
-        busy = true;
-        String jobId = i.getStringExtra("job");
-        long slot = i.getLongExtra("slot", 0);
-        int attempt = i.getIntExtra("attempt", 0);
-        new Thread(() -> {
-            PowerManager.WakeLock wl = ((PowerManager) getSystemService(POWER_SERVICE))
-                    .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "studio:auto");
-            wl.acquire(25 * 60_000L);
-            try {
-                run(jobId, slot, attempt);
-            } finally {
-                if (wl.isHeld()) wl.release();
-                Auto.schedule(this);
-                busy = false;
-                stopForeground(STOP_FOREGROUND_REMOVE);
-                stopSelf();
+        running = true;
+        // always go foreground first (Android requires it within seconds of the start)
+        startForeground(ID, Busy.build(this, -1), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
+        synchronized (queue) {
+            if (i != null && i.getStringExtra("job") != null) { queue.add(i); total++; }
+            if (worker == null) {
+                if (queue.isEmpty()) { finish(); return START_NOT_STICKY; }
+                worker = new Thread(this::loop, "studio-auto");
+                worker.start();
             }
-        }).start();
+        }
+        Busy.refresh(this);
         return START_NOT_STICKY;
+    }
+
+    private void loop() {
+        PowerManager.WakeLock wl = ((PowerManager) getSystemService(POWER_SERVICE))
+                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "studio:auto");
+        wl.acquire(3 * 60 * 60_000L);
+        try {
+            while (true) {
+                Intent i;
+                synchronized (queue) {
+                    i = queue.poll();
+                    if (i == null) { worker = null; break; }
+                }
+                try {
+                    run(i.getStringExtra("job"), i.getLongExtra("slot", 0), i.getIntExtra("attempt", 0));
+                } catch (Throwable e) {
+                    notifyText("Studio: ماتعملش", String.valueOf(e.getMessage()));
+                }
+                done++;
+                Busy.refresh(this);
+            }
+        } finally {
+            if (wl.isHeld()) wl.release();
+            Auto.schedule(this);
+            finish();
+        }
+    }
+
+    private void finish() {
+        running = false;
+        done = 0;
+        total = 0;
+        stopForeground(STOP_FOREGROUND_REMOVE);
+        stopSelf();
     }
 
     private void run(String jobId, long slot, int attempt) {
         Auto.Job j = jobId == null ? null : Auto.find(this, jobId);
-        if (j == null || !j.on) return;
-        // only with internet, and not on a nearly empty battery (it tries again in 15 minutes, up to 4 times)
+        if (j == null) return;
+        if (slot > 0 && !j.on) return;   // a scheduled run of a job you switched off
+        Busy.label = j.name();
+        Busy.refresh(this);
+        // only with internet, and not on a nearly empty battery (tries again in 15 minutes, up to 4 times)
         if (!online() || (!charging() && battery() < 20)) {
-            if (attempt < 4) Auto.retry(this, jobId, slot, attempt + 1);
-            else notifyText(j.name() + ": ماتعملش", online() ? "البطارية كانت قليلة." : "مكانش فيه إنترنت.");
+            if (attempt < 4 && slot > 0) Auto.retry(this, jobId, slot, attempt + 1);
+            else notifyText(j.name() + ": ماتعملش", online() ? "البطارية كانت قليلة." : "مفيش إنترنت.");
             return;
         }
         try {
             String[] r = Auto.make(this, j);
             notifyReady(j, r[0], r[1], r[2], slot);
         } catch (Throwable e) {
-            if (attempt < 2) Auto.retry(this, jobId, slot, attempt + 1);
+            if (attempt < 2 && slot > 0) Auto.retry(this, jobId, slot, attempt + 1);
             else notifyText(j.name() + ": ماتعملش", String.valueOf(e.getMessage()));
         }
     }
@@ -103,7 +132,7 @@ public class AutoService extends Service {
         Intent open = new Intent(this, AutoReadyActivity.class)
                 .putExtra("uri", uri).putExtra("title", title).putExtra("desc", desc).putExtra("name", j.name())
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-        int id = (int) (System.currentTimeMillis() & 0xFFFFFF);
+        int id = (int) (System.nanoTime() & 0xFFFFFF) + 1000;
         PendingIntent pi = PendingIntent.getActivity(this, id, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         String when = slot > 0 ? " — ميعاد نشره " + new java.text.SimpleDateFormat("h:mm a", new java.util.Locale("ar")).format(new java.util.Date(slot)) : "";
         Notification n = new Notification.Builder(this, CH_READY)
@@ -122,8 +151,9 @@ public class AutoService extends Service {
                 .setSmallIcon(android.R.drawable.stat_notify_error)
                 .setContentTitle(t)
                 .setContentText(body)
+                .setStyle(new Notification.BigTextStyle().bigText(body))
                 .setAutoCancel(true)
                 .build();
-        getSystemService(NotificationManager.class).notify((int) (System.currentTimeMillis() & 0xFFFFFF), n);
+        getSystemService(NotificationManager.class).notify((int) (System.nanoTime() & 0xFFFFFF) + 1000, n);
     }
 }

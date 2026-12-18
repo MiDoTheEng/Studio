@@ -156,6 +156,16 @@ public class HubActivity extends Activity {
             requestPermissions(new String[]{Manifest.permission.READ_MEDIA_VIDEO, Manifest.permission.POST_NOTIFICATIONS}, 1);
         }
         refreshLast();
+        String crash = Prefs.p(this).getString("crash", "");
+        if (!crash.isEmpty()) {
+            Prefs.p(this).edit().remove("crash").apply();
+            new android.app.AlertDialog.Builder(this)
+                    .setTitle("Studio وقف المرة اللي فاتت")
+                    .setMessage("انسخ التفاصيل دي وابعتهالي عشان أصلّحه:\n\n" + crash)
+                    .setPositiveButton("نسخ", (d, w) -> ((android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE))
+                            .setPrimaryClip(android.content.ClipData.newPlainText("crash", crash)))
+                    .setNegativeButton("إغلاق", null).show();
+        }
     }
 
     @Override
