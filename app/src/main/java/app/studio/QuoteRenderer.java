@@ -279,13 +279,16 @@ final class QuoteRenderer {
 
     // ================================================================== layout
 
+    /** Card: fill each line before breaking (fewest lines); other looks: even lines. */
+    private static int strategy = Layout.BREAK_STRATEGY_BALANCED;
+
     private static StaticLayout make(String s, TextPaint p, int width, Layout.Alignment al, boolean rtl, float spacing) {
         return StaticLayout.Builder.obtain(s, 0, s.length(), p, Math.max(10, width))
                 .setAlignment(al)
                 .setTextDirection(rtl ? TextDirectionHeuristics.RTL : TextDirectionHeuristics.LTR)
                 .setLineSpacing(0, spacing)
                 .setIncludePad(false)
-                .setBreakStrategy(Layout.BREAK_STRATEGY_BALANCED)
+                .setBreakStrategy(strategy)
                 .setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE)
                 .build();
     }
@@ -304,6 +307,10 @@ final class QuoteRenderer {
 
     private void layout() {
         boolean ar = k.ar();
+        boolean cardLook = k.style != 1 && k.style != 2 && k.style != 3 && k.style != 4 && k.style != 5;
+        strategy = cardLook ? Layout.BREAK_STRATEGY_SIMPLE : Layout.BREAK_STRATEGY_BALANCED;
+        // the card: one flowing paragraph (line breaks from the source would make short broken lines)
+        if (cardLook && k.text != null) k.text = k.text.replaceAll("\\s*\\n\\s*", " ").trim();
         TextPaint tp = new TextPaint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
         tp.setTypeface(quoteFont());
         float spacing = ar ? 1.32f : 1.18f;
@@ -410,10 +417,11 @@ final class QuoteRenderer {
             }
             default: {  // card over a full photo (the most common look)
                 box = new RectF(0, 0, LW, LH);
-                int cw = 940, pad = 56;
+                // wide card, slim margins: as many words per line as fit, so the fewest lines
+                int cw = (int) LW - 50, pad = 42;
                 int tw = cw - pad * 2;
                 textColor = CARD_TXT[k.card];
-                main = fit(tp, ar ? 64 : 58, 38, tw, 640, start, spacing);
+                main = fit(tp, ar ? 58 : 52, 36, tw, 640, start, spacing);
                 np.setTextSize(ar ? 38 : 34);
                 np.setColor(CARD_NAME[k.card]);
                 nameL = make(name, np, tw, end, ar, 1f);
