@@ -978,6 +978,7 @@ public class QuotesActivity extends Activity {
         s.style = look.style; s.font = look.font; s.card = look.card; s.motion = look.motion; s.reveal = look.reveal;
         s.seconds = look.seconds; s.textScale = look.textScale; s.dark = look.dark; s.bw = look.bw; s.showSource = look.showSource;
         s.cardPos = look.cardPos; s.cardX = look.cardX; s.lay = look.lay;
+        s.cardColor = look.cardColor; s.cardAlpha = look.cardAlpha;
         s.text = look.text; s.person = look.person; s.source = look.source; s.lang = look.lang; s.handle = look.handle;
         s.photo = look.photo; s.fx = look.fx; s.fy = look.fy; s.scene = look.scene; s.clip = look.clip;
         return s;
