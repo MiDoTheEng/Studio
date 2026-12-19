@@ -654,18 +654,34 @@ final class Renderer {
 
     private void drawVerse(Canvas c, Timeline.Seg s, double t, float alpha) {
         Poem.Verse v = poem.verses.get(s.index);
-        StaticLayout la = layout(v.a, verseTf, verseSize, rc.text, MAX_W, quran ? 1.3f : 1.22f);
-        StaticLayout lb = v.b.isEmpty() ? null : layout(v.b, verseTf, verseSize, rc.text, MAX_W, 1.22f);
-        float gap = verseSize * 0.55f;
-        float blockH = la.getHeight() + (lb == null ? 0 : gap + lb.getHeight());
-        // Quran translations under the ayah
+        // everything (ayah + its translations) must fit between the header and the bottom: long ayat get smaller text
+        float roomTop = wide ? H * 0.29f : H * 0.27f;
+        float roomBottom = wide ? H * 0.885f : (quran && !v.tr.isEmpty() ? H * 0.80f : H * 0.78f);
+        float room = roomBottom - roomTop;
+        StaticLayout la, lb;
         java.util.List<StaticLayout> trs = new java.util.ArrayList<>();
-        if (quran && !v.tr.isEmpty()) {
-            for (String tx : v.tr) if (!tx.isEmpty()) trs.add(layout(tx, Typeface.DEFAULT, 36, withAlpha(rc.text, 225), MAX_W, 1.3f));
-            for (StaticLayout l : trs) blockH += 26 + l.getHeight();
+        float gap, blockH, trGap;
+        float k = 1f;
+        while (true) {
+            float vs = verseSize * k;
+            la = layout(v.a, verseTf, vs, rc.text, MAX_W, quran ? 1.3f : 1.22f);
+            lb = v.b.isEmpty() ? null : layout(v.b, verseTf, vs, rc.text, MAX_W, 1.22f);
+            gap = vs * 0.55f;
+            trGap = 26 * Math.max(0.6f, k);
+            blockH = la.getHeight() + (lb == null ? 0 : gap + lb.getHeight());
+            trs.clear();
+            if (quran && !v.tr.isEmpty()) {   // Quran translations under the ayah
+                float ts = Math.max(22, 36 * Math.min(1f, k * 1.05f));
+                for (String tx : v.tr) if (!tx.isEmpty()) trs.add(layout(tx, Typeface.DEFAULT, ts, withAlpha(rc.text, 225), wide ? W * 0.86f : MAX_W, 1.25f));
+                for (StaticLayout l : trs) blockH += trGap + l.getHeight();
+            }
+            if (blockH <= room || k <= 0.4f) break;
+            k -= 0.05f;
         }
-        float top = wide ? Math.max(H * 0.30f, H * 0.58f - blockH / 2f)
-                : Math.max(H * 0.27f, (quran && !trs.isEmpty() ? H * 0.46f : H * rc.textY) - blockH / 2f);
+        float top = wide ? Math.max(roomTop, H * 0.58f - blockH / 2f)
+                : Math.max(roomTop, (quran && !trs.isEmpty() ? H * 0.46f : H * rc.textY) - blockH / 2f);
+        top = Math.min(top, roomBottom - blockH);   // never runs off the bottom
+        top = Math.max(top, roomTop * 0.8f);
 
         double aEnd = lb == null ? s.end : s.split;
         float ra = (float) ((t - s.start + 0.15) / Math.max(0.3, (aEnd - s.start) * 0.88));
@@ -681,15 +697,15 @@ final class Renderer {
             drawText(c, lb, top + la.getHeight() + gap, alpha, Util.clamp(rb), rc.anim);
         }
         if (!trs.isEmpty()) {
-            float y = top + la.getHeight() + 26;
+            float y = top + la.getHeight() + (lb == null ? 0 : gap + lb.getHeight()) + trGap;
             for (int i = 0; i < trs.size(); i++) {
                 if (i > 0) {   // thin divider between two translations
                     stroke.setStrokeWidth(1.5f);
                     stroke.setColor(withAlpha(rc.accent, (int) (120 * alpha)));
-                    c.drawLine(CX - 60, y - 13, CX + 60, y - 13, stroke);
+                    c.drawLine(CX - 60, y - trGap / 2f, CX + 60, y - trGap / 2f, stroke);
                 }
                 drawText(c, trs.get(i), y, alpha * 0.95f, Util.clamp(ra * 1.3f), Recipe.A_FADE);
-                y += trs.get(i).getHeight() + 26;
+                y += trs.get(i).getHeight() + trGap;
             }
         }
     }
