@@ -39,7 +39,7 @@ final class QuoteAuto {
         try { look.cardColor = Integer.parseInt(Prefs.s(c, "q_cardColor", "0")); } catch (Exception e) { look.cardColor = 0; }
         try { look.cardAlpha = Integer.parseInt(Prefs.s(c, "q_cardAlpha", "100")); } catch (Exception e) { look.cardAlpha = 100; }
         look.font = -1;
-        look.bw = look.style == 1;
+        look.bw = Prefs.s(c, "q_bw", "0").equals("1");
         look.lay = Layout.load(c, "quotes");
 
         // the author's photo: one kept in the app first, else the first portrait found online

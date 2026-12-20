@@ -518,23 +518,23 @@ final class QuoteRenderer {
                 new RectF(0, 0, pw, ph), p);
     }
 
-    /** Colour treatment: black & white, sepia on paper, a slightly richer cinematic grade otherwise. */
+    /** Colour treatment: the photo's own colours (just a touch of contrast), or black & white if you pick it. */
     private ColorMatrix grade() {
         ColorMatrix m = new ColorMatrix();
-        if (k.bw || k.style == 3) {
+        if (k.bw) {
             m.setSaturation(0);
-            if (k.style == 3) {
-                ColorMatrix sep = new ColorMatrix(new float[]{
+            if (k.style == 3) {   // classic in black & white: old sepia print
+                m.postConcat(new ColorMatrix(new float[]{
                         1.0f, 0, 0, 0, 28,
                         0, 0.92f, 0, 0, 14,
                         0, 0, 0.76f, 0, -6,
-                        0, 0, 0, 1, 0});
-                m.postConcat(sep);
+                        0, 0, 0, 1, 0}));
             }
-        } else {
-            m.setSaturation(0.92f);
+        } else if (k.style == 3) {   // classic in colour: the real colours, a little warm
+            m.setSaturation(0.95f);
+            m.postConcat(new ColorMatrix(new float[]{1.03f, 0, 0, 0, 6, 0, 1.0f, 0, 0, 3, 0, 0, 0.95f, 0, 0, 0, 0, 0, 1, 0}));
         }
-        float con = 1.08f, off = 128 * (1 - con);
+        float con = 1.04f, off = 128 * (1 - con);
         m.postConcat(new ColorMatrix(new float[]{con, 0, 0, 0, off, 0, con, 0, 0, off, 0, 0, con, 0, off, 0, 0, 0, 1, 0}));
         return m;
     }

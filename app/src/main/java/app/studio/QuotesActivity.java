@@ -528,7 +528,7 @@ public class QuotesActivity extends Activity {
         look.font = -1;
         look.photo = null;
         look.lay = app.studio.Layout.load(this, SEC);
-        look.bw = look.style == 1;
+        look.bw = Prefs.s(this, "q_bw", "0").equals("1");   // colours as they are, unless you pick black & white
         photos = new ArrayList<>();
         photoPick = -1;
         photoCredit = "";
@@ -636,9 +636,7 @@ public class QuotesActivity extends Activity {
             final int idx = i;
             TextView t = Ui.chip(this, QuoteRenderer.STYLE_NAMES[i], look.style == i, v -> {
                 look.style = idx;
-                look.bw = idx == 1;
                 Prefs.put(this, "q_style", String.valueOf(idx));
-                Ui.setChip(this, bwChip, look.bw);
                 look.font = -1;
                 pick(styleChips, idx);
                 pick(fontChips, -1);
@@ -783,7 +781,7 @@ public class QuotesActivity extends Activity {
         col.addView(ps);
         Ui.margins(this, ps, 0, 8, 0, 0);
         LinearLayout pr = Ui.row(this);
-        bwChip = Ui.chip(this, "أبيض وأسود", look.bw, v -> { look.bw = !look.bw; Ui.setChip(this, bwChip, look.bw); refresh(); });
+        bwChip = Ui.chip(this, "أبيض وأسود", look.bw, v -> { look.bw = !look.bw; Prefs.put(this, "q_bw", look.bw ? "1" : "0"); Ui.setChip(this, bwChip, look.bw); refresh(); });
         pr.addView(bwChip);
         col.addView(pr);
         Ui.margins(this, pr, 0, 10, 0, 0);
