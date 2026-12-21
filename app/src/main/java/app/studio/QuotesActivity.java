@@ -836,13 +836,19 @@ public class QuotesActivity extends Activity {
         col.addView(hf);
 
         // the button stays at the bottom of the screen
+        LinearLayout bottom = Ui.row(this);
+        TextView still = Ui.button(this, "🖼 احفظ صورة", false, v -> saveImage());
+        still.setTextSize(16);
+        bottom.addView(still, Ui.weight(1));
         TextView make = Ui.button(this, "اعمل الفيديو", true, v -> make());
         make.setTextSize(17);
+        bottom.addView(make, Ui.weight(1.4f));
+        Ui.margins(this, make, 10, 0, 0, 0);
         FrameLayout.LayoutParams mlp = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
         int m = Ui.dp(this, 16);
         mlp.setMargins(m, 0, m, m);
-        make.setElevation(Ui.dp(this, 8));
-        root.addView(make, mlp);
+        bottom.setElevation(Ui.dp(this, 8));
+        root.addView(bottom, mlp);
 
         look.clip = null;
         clips = new ArrayList<>();
@@ -1381,6 +1387,70 @@ public class QuotesActivity extends Activity {
     }
 
     // ------------------------------------------------------------------ make
+
+    /** The quote as a picture (the finished frame, full size), saved right away — for X and the like. */
+    private void saveImage() {
+        if (look.text.isEmpty()) { toast("الاقتباس فاضي."); return; }
+        stopPlay();
+        final QuoteRenderer.Look s = snapshot();
+        toast("بيحفظ الصورة…");
+        work.execute(() -> {
+            Bitmap b = null;
+            try {
+                QuoteRenderer r = new QuoteRenderer(this, s, 1080, 1920);
+                b = Bitmap.createBitmap(1080, 1920, Bitmap.Config.ARGB_8888);
+                r.draw(new Canvas(b), 1000f);   // the finished frame: everything shown
+                r.release();
+                final Bitmap shot = b;
+                final Uri u = Snap.store(this, b, "Quotes");
+                ui.post(() -> {
+                    if (u == null) { toast("ماقدرتش أحفظ الصورة."); return; }
+                    showSavedImage(shot, u, s);
+                });
+            } catch (Throwable e) {
+                if (b != null) b.recycle();
+                ui.post(() -> toast("ماقدرتش أحفظ الصورة."));
+            }
+        });
+    }
+
+    /** The saved picture, with "copy the quote" (the words and, under them, who said them — nothing else). */
+    private void showSavedImage(Bitmap shot, Uri u, QuoteRenderer.Look s) {
+        String plain = s.text.trim() + (s.person == null || s.person.trim().isEmpty() ? "" : "\n\n— " + s.person.trim());
+        LinearLayout box = Ui.col(this);
+        int p = Ui.dp(this, 18);
+        box.setPadding(p, p, p, Ui.dp(this, 6));
+        box.addView(Ui.text(this, "اتحفظت في Pictures/Studio/Quotes ✓", 15, Ui.TXT, true));
+        ImageView iv = new ImageView(this);
+        iv.setImageBitmap(shot);
+        iv.setAdjustViewBounds(true);
+        LinearLayout.LayoutParams il = new LinearLayout.LayoutParams(Ui.dp(this, 180), Ui.dp(this, 320));
+        il.gravity = Gravity.CENTER_HORIZONTAL;
+        il.topMargin = Ui.dp(this, 12);
+        box.addView(iv, il);
+        TextView words = Ui.text(this, plain, 14, Ui.MUTE, false);
+        words.setTextIsSelectable(true);
+        box.addView(words);
+        Ui.margins(this, words, 0, 12, 0, 0);
+        TextView copy = Ui.button(this, "نسخ الاقتباس", true, v -> {
+            ((android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE))
+                    .setPrimaryClip(android.content.ClipData.newPlainText("quote", plain));
+            toast("اتنسخ الاقتباس");
+        });
+        box.addView(copy);
+        Ui.margins(this, copy, 0, 14, 0, 0);
+        TextView x = Ui.button(this, "نشر على X", false, v -> Snap.toX(this, u, plain));
+        box.addView(x);
+        Ui.margins(this, x, 0, 8, 0, 0);
+        Fonts.follow(box);
+        ScrollView sv = new ScrollView(this);
+        sv.addView(box);
+        AlertDialog d = new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+                .setView(sv).setPositiveButton("تمام", null).create();
+        d.setOnDismissListener(x0 -> shot.recycle());
+        d.show();
+        d.getWindow().setBackgroundDrawable(Ui.round(this, Ui.CARD, 20));
+    }
 
     private void make() {
         if (look.text.isEmpty()) { toast("الاقتباس فاضي."); return; }
