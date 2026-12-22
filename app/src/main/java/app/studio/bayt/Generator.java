@@ -271,6 +271,8 @@ final class Generator {
 
     /** Quran: Al-Minshawi's own recitation, never sped up, no background sound. */
     static final double QURAN_MAX = 59.0;
+    /** A single ayah longer than 59 s (like Al-Baqarah 282 or 85) gets a video of its own, whole, up to this. */
+    static final double LONG_AYAH_MAX = MAX_SECONDS - 1;
     static final double FULL_MAX = 15 * 60;   // whole-surah videos: memory and file size stay safe up to 15 minutes
     private static final double GAP = 0.45, LEAD = 0.15, TAIL = 1.2;
 
@@ -483,7 +485,9 @@ final class Generator {
             }
         }
         poem.description = poem.description.replaceAll("\\nالتلاوة:.*", "") + "\n" + Quran.credit(c, folder);
-        double total = longOk ? t - GAP + TAIL : Math.min(QURAN_MAX, t - GAP + TAIL);
+        // a Short is cut at 59 s only if it holds several ayat (then the trimming above already made it fit);
+        // one long ayah alone keeps all of its recitation
+        double total = longOk ? t - GAP + TAIL : Math.min(LONG_AYAH_MAX + 1, t - GAP + TAIL);
         if (longOk && total > FULL_MAX)
             throw new Exception("This is " + Math.round(total / 60) + " minutes with this reciter. Videos can be up to "
                     + (int) (FULL_MAX / 60) + " minutes for now — choose fewer ayat.");
@@ -559,27 +563,33 @@ final class Generator {
                 }
                 continue;
             }
-            // the ayah doesn't fit whole. If it could fit in a video on its own, stop before it and start
-            // the next video with it. Only an ayah too long for any video is cut at a pause.
-            double avail = QURAN_MAX - used - gap;
-            boolean tooLongForAnyVideo = len > QURAN_MAX - LEAD - TAIL;
+            // the ayah doesn't fit whole: stop before it, and the next video starts with it
             boolean haveSomething = false;
             for (Piece q : out) if (!q.basmala) { haveSomething = true; break; }
-            if (haveSomething && !tooLongForAnyVideo) break;
-            if (avail >= 2.5) {
-                double[] cut = cutInside(x, Quran.text(c, s, a), w, off, avail);
-                if (cut != null) {
-                    Piece p = new Piece();
-                    p.s = s; p.a = a; p.w0 = w; p.w1 = (int) cut[0]; p.t0 = off; p.t1 = cut[1];
-                    out.add(p);
-                    endS = s; endA = a;
-                    partialEnd = true;
-                    // next video starts from the following ayah (the rest of this one is skipped)
-                    w = 0;
-                    off = 0;
-                    a++;
-                    if (a > Quran.COUNTS[s - 1]) { s = s % 114 + 1; a = 1; }
-                }
+            if (haveSomething) break;
+            // it's the first ayah and it's longer than 59 s on its own: it gets its own video, WHOLE (a Short can be
+            // up to 3 minutes). Never cut an ayah, never skip any of it.
+            if (used + gap + remain <= LONG_AYAH_MAX) {
+                Piece p = new Piece();
+                p.s = s; p.a = a; p.w0 = w; p.w1 = -1; p.t0 = off; p.t1 = -1;
+                out.add(p);
+                endS = s; endA = a;
+                w = 0; off = 0;
+                a++;
+                if (a > Quran.COUNTS[s - 1]) { s = s % 114 + 1; a = 1; }
+                break;
+            }
+            // longer than 3 minutes (almost never): split at a waqf/pause, and the NEXT video continues from
+            // exactly that word — nothing is skipped
+            double[] cut = cutInside(x, Quran.text(c, s, a), w, off, LONG_AYAH_MAX - used - gap);
+            if (cut != null) {
+                Piece p = new Piece();
+                p.s = s; p.a = a; p.w0 = w; p.w1 = (int) cut[0]; p.t0 = off; p.t1 = cut[1];
+                out.add(p);
+                endS = s; endA = a;
+                partialEnd = true;
+                w = (int) cut[0];
+                off = cut[1];
             }
             break;
         }
