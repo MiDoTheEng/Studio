@@ -159,6 +159,14 @@ final class QuoteSource {
             pool.add(q);
         }
         Collections.shuffle(pool);
+        // the newest from the last library refresh come first
+        HashSet<String> recent = Wikiquote.recent(c);
+        if (!recent.isEmpty()) {
+            List<Quote> first = new ArrayList<>(), rest = new ArrayList<>();
+            for (Quote q : pool) (recent.contains(norm(q.text)) ? first : rest).add(q);
+            first.addAll(rest);
+            pool = first;
+        }
         return pool.size() > 3 ? new ArrayList<>(pool.subList(0, 3)) : pool;
     }
 

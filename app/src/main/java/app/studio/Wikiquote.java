@@ -35,10 +35,49 @@ final class Wikiquote {
             {"فرناندو بيسوا", "Fernando Pessoa"}, {"وليم شكسبير", "William Shakespeare"}, {"طه حسين", "Taha Hussein"},
             {"مصطفى صادق الرافعي", "Mustafa Sadiq al-Rafi'i"}, {"عباس محمود العقاد", "Abbas el-Akkad"},
             {"غسان كنفاني", "Ghassan Kanafani"}, {"محمود درويش", "Mahmoud Darwish"}, {"إيليا أبو ماضي", "Elia Abu Madi"},
+            // more writers, thinkers and poets (so the library keeps finding new quotes)
+            {"ابن خلدون", "Ibn Khaldun"}, {"ابن رشد", "Averroes"}, {"ابن سينا", "Avicenna"}, {"جلال الدين الرومي", "Rumi"},
+            {"المتنبي", "Al-Mutanabbi"}, {"أبو العلاء المعري", "Al-Ma'arri"}, {"علي الطنطاوي", "Ali al-Tantawi"},
+            {"مصطفى لطفي المنفلوطي", "Mustafa Lutfi al-Manfaluti"}, {"توفيق الحكيم", "Tawfiq al-Hakim"},
+            {"يوسف إدريس", "Yusuf Idris"}, {"أحمد شوقي", "Ahmed Shawqi"}, {"نزار قباني", "Nizar Qabbani"},
+            {"أدونيس", "Adunis"}, {"ميخائيل نعيمة", "Mikhail Naimy"}, {"أمين معلوف", "Amin Maalouf"},
+            {"عبد الرحمن منيف", "Abdul Rahman Munif"}, {"الطيب صالح", "Tayeb Salih"}, {"أحمد خالد توفيق", "Ahmed Khaled Tawfik"},
+            {"مالك بن نبي", "Malek Bennabi"}, {"علي شريعتي", "Ali Shariati"}, {"زكي نجيب محمود", "Zaki Naguib Mahmoud"},
+            {"مصطفى محمود", "Mostafa Mahmoud"}, {"أبو حامد الغزالي", "Al-Ghazali"}, {"ابن القيم", "Ibn Qayyim al-Jawziyya"},
+            {"سقراط", "Socrates"}, {"أفلاطون", "Plato"}, {"أرسطو", "Aristotle"}, {"إبكتيتوس", "Epictetus"},
+            {"كونفوشيوس", "Confucius"}, {"لاو تزو", "Laozi"}, {"آرثر شوبنهاور", "Arthur Schopenhauer"},
+            {"سورين كيركغارد", "Søren Kierkegaard"}, {"جان بول سارتر", "Jean-Paul Sartre"}, {"إيمانويل كانط", "Immanuel Kant"},
+            {"باروخ سبينوزا", "Baruch Spinoza"}, {"بليز باسكال", "Blaise Pascal"}, {"فولتير", "Voltaire"},
+            {"جان جاك روسو", "Jean-Jacques Rousseau"}, {"ميشيل دي مونتين", "Michel de Montaigne"},
+            {"رالف والدو إمرسون", "Ralph Waldo Emerson"}, {"هنري ديفيد ثورو", "Henry David Thoreau"},
+            {"والت ويتمان", "Walt Whitman"}, {"إميلي ديكنسون", "Emily Dickinson"}, {"إدغار آلان بو", "Edgar Allan Poe"},
+            {"فرانسيس بيكون", "Francis Bacon"}, {"جون ميلتون", "John Milton"}, {"وليام بليك", "William Blake"},
+            {"جون كيتس", "John Keats"}, {"اللورد بايرون", "Lord Byron"}, {"تي إس إليوت", "T. S. Eliot"},
+            {"سي إس لويس", "C. S. Lewis"}, {"جي آر آر تولكين", "J. R. R. Tolkien"}, {"ألدوس هكسلي", "Aldous Huxley"},
+            {"جون شتاينبك", "John Steinbeck"}, {"ويليام فوكنر", "William Faulkner"}, {"ف. سكوت فيتزجيرالد", "F. Scott Fitzgerald"},
+            {"كورت فونيغت", "Kurt Vonnegut"}, {"راي برادبري", "Ray Bradbury"}, {"توني موريسون", "Toni Morrison"},
+            {"مايا أنجيلو", "Maya Angelou"}, {"سيلفيا بلاث", "Sylvia Plath"}, {"تشارلز بوكوفسكي", "Charles Bukowski"},
+            {"جاك كيرواك", "Jack Kerouac"}, {"جورج برنارد شو", "George Bernard Shaw"}, {"ويليام بتلر ييتس", "W. B. Yeats"},
+            {"جيمس جويس", "James Joyce"}, {"صامويل بيكيت", "Samuel Beckett"}, {"ألكسندر بوشكين", "Alexander Pushkin"},
+            {"نيكولاي غوغول", "Nikolai Gogol"}, {"إيفان تورغينيف", "Ivan Turgenev"}, {"مكسيم غوركي", "Maxim Gorky"},
+            {"بوريس باسترناك", "Boris Pasternak"}, {"ألكسندر سولجنيتسين", "Aleksandr Solzhenitsyn"},
+            {"يوهان فولفغانغ فون غوته", "Johann Wolfgang von Goethe"}, {"فريدريش شيلر", "Friedrich Schiller"},
+            {"توماس مان", "Thomas Mann"}, {"ستيفان زفايغ", "Stefan Zweig"}, {"ألبرت أينشتاين", "Albert Einstein"},
+            {"مارسيل بروست", "Marcel Proust"}, {"أندريه جيد", "André Gide"}, {"سيمون دي بوفوار", "Simone de Beauvoir"},
+            {"دانتي أليغييري", "Dante Alighieri"}, {"إيتالو كالفينو", "Italo Calvino"}, {"أومبرتو إيكو", "Umberto Eco"},
+            {"ميغيل دي ثربانتس", "Miguel de Cervantes"}, {"بابلو نيرودا", "Pablo Neruda"}, {"أوكتافيو باث", "Octavio Paz"},
+            {"إيزابيل الليندي", "Isabel Allende"}, {"خوسيه ساراماغو", "José Saramago"}, {"رابندراناث طاغور", "Rabindranath Tagore"},
+            {"هاروكي موراكامي", "Haruki Murakami"}, {"ياسوناري كاواباتا", "Yasunari Kawabata"}, {"تشينوا أتشيبي", "Chinua Achebe"},
+            {"أورهان باموق", "Orhan Pamuk"}, {"إليف شافاق", "Elif Shafak"}, {"ناظم حكمت", "Nâzım Hikmet"},
+            {"فيكتور فرانكل", "Viktor Frankl"}, {"كارل يونغ", "Carl Jung"}, {"إريك فروم", "Erich Fromm"},
+            {"برتراند راسل", "Bertrand Russell"}, {"وينستون تشرشل", "Winston Churchill"}, {"المهاتما غاندي", "Mahatma Gandhi"},
     };
 
     private static final long WEEK = 7L * 24 * 3600 * 1000;
-    private static final int KEEP = 400;          // per language
+    private static final int KEEP = 1500;         // per language
+    private static final int PER_WRITER = 10;     // new quotes taken from one writer per refresh
+    private static final int WANT = 24;           // a refresh stops once it has this many new quotes (per language)
+    private static final int MAX_PAGES = 14;      // …or after this many writers' pages (keeps it quick)
 
     private Wikiquote() {}
 
@@ -91,31 +130,36 @@ final class Wikiquote {
         List<String[]> ws = new ArrayList<>();
         if (only != null) ws.add(Photos.arabic(only) ? new String[]{only, ""} : new String[]{"", only});
         else { ws.addAll(writers(c)); Collections.shuffle(ws); }
-        int per = only != null ? 1 : 6;
+        List<String> recent = new ArrayList<>();
         for (String lang : new String[]{"ar", "en"}) {
             List<QuoteSource.Quote> have = saved(c, lang);
             HashSet<String> seen = new HashSet<>();
             for (QuoteSource.Quote q : have) seen.add(QuoteSource.norm(q.text));
             List<QuoteSource.Quote> fresh = new ArrayList<>();
-            int done = 0;
+            int pages = 0;
             for (String[] w : ws) {
-                if (done >= per) break;
+                if (only == null && (fresh.size() >= WANT || pages >= MAX_PAGES)) break;
                 String name = lang.equals("ar") ? w[0] : w[1];
                 if (name.isEmpty()) continue;
-                done++;
+                pages++;
                 try {
+                    // the WHOLE page, minus what's already in the library: a writer keeps giving new quotes
+                    int took = 0;
                     for (QuoteSource.Quote q : fromPage(lang, name, w[1], w[0])) {
-                        if (seen.add(QuoteSource.norm(q.text))) fresh.add(q);
+                        if (took >= (only != null ? 30 : PER_WRITER)) break;
+                        if (seen.add(QuoteSource.norm(q.text))) { fresh.add(q); took++; }
                     }
                 } catch (Exception ignored) { }
             }
             if (fresh.isEmpty()) continue;
             added += fresh.size();
+            for (QuoteSource.Quote q : fresh) recent.add(QuoteSource.norm(q.text));
             JSONArray out = new JSONArray();
             for (QuoteSource.Quote q : fresh) out.put(q.json());
             for (QuoteSource.Quote q : have) { if (out.length() >= KEEP) break; out.put(q.json()); }
             Prefs.put(c, "wq_" + lang, out.toString());
         }
+        if (!recent.isEmpty()) Prefs.put(c, "wq_recent", new JSONArray(recent).toString());
         if (only == null) Prefs.p(c).edit().putLong("wq_time", System.currentTimeMillis()).apply();
         QuoteSource.reload();
         return added;
@@ -133,6 +177,7 @@ final class Wikiquote {
         JSONArray hits = sr.optJSONObject("query") == null ? null : sr.getJSONObject("query").optJSONArray("search");
         if (hits == null || hits.length() == 0) return new ArrayList<>();
         String title = hits.getJSONObject(0).optString("title");
+        if (!samePerson(title, name)) return new ArrayList<>();   // search gave another page: don't credit the wrong person
         JSONObject pr = new JSONObject(new String(Net.get(host + "&action=parse&prop=wikitext&redirects=1&page=" + enc(title), 3_000_000),
                 StandardCharsets.UTF_8));
         String wt = pr.optJSONObject("parse") == null ? "" : pr.getJSONObject("parse").optString("wikitext");
@@ -180,9 +225,27 @@ final class Wikiquote {
             x.cat = QuoteSource.guessCat(q);
             x.writer = true;
             out.add(x);
-            if (out.size() >= 12) break;
         }
         Collections.shuffle(out);
+        return out;
+    }
+
+    /** The page's title has the writer's name in it (any part of it longer than 2 letters). */
+    private static boolean samePerson(String title, String name) {
+        String t = QuoteSource.norm(title);
+        for (String part : QuoteSource.norm(name).split("\\s+")) {
+            if (part.length() > 2 && t.contains(part)) return true;
+        }
+        return false;
+    }
+
+    /** What the last refresh brought (shown first until you've seen them). */
+    static HashSet<String> recent(Context c) {
+        HashSet<String> out = new HashSet<>();
+        try {
+            JSONArray a = new JSONArray(Prefs.s(c, "wq_recent", "[]"));
+            for (int i = 0; i < a.length(); i++) out.add(a.getString(i));
+        } catch (Exception ignored) { }
         return out;
     }
 

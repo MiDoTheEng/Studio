@@ -317,7 +317,7 @@ public class QuotesActivity extends Activity {
                 renewing = false;
                 if (!screen.equals("list")) return;
                 if (!quiet || n > 0) {
-                    status.setText(n > 0 ? "جه " + n + " اقتباس جديد في المكتبة." : "مجاش جديد دلوقتي (أو مفيش إنترنت).");
+                    status.setText(n > 0 ? "جه " + n + " اقتباس جديد — بيظهروا الأول." : "مجاش جديد دلوقتي (أو مفيش إنترنت) — جرّب تاني أو ضيف كاتب.");
                     if (n > 0) { seenReset(); next(false); }
                 }
             });
