@@ -39,9 +39,12 @@ final class Tts {
     private Tts() {}
 
     static Pcm speak(Context c, String text, String lang) throws Exception {
+        return speak(c, text, lang, forceEngine != null ? forceEngine : Prefs.s(c, Prefs.ENGINE));
+    }
+
+    static Pcm speak(Context c, String text, String lang, String engine) throws Exception {
         boolean ar = lang.equals("ar");
-        String engine = forceEngine != null ? forceEngine : Prefs.s(c, Prefs.ENGINE);
-        String id = engine + "|" + lang + "|" + (engine.equals("device") ? "phone" : engine.equals("azure")
+        String id = engine + "|" + lang + "|" + (engine.equals("device") ? "phone" + Prefs.s(c, Prefs.DEV_VOICE + lang) : engine.equals("azure")
                 ? Prefs.s(c, ar ? Prefs.AZ_VOICE_AR : Prefs.AZ_VOICE_EN)
                 : Prefs.s(c, Prefs.GEM_TTS_MODEL) + "|" + Prefs.s(c, ar ? Prefs.GEM_VOICE_AR : Prefs.GEM_VOICE_EN) + "|"
                   + Prefs.s(c, ar ? Prefs.STYLE_AR : Prefs.STYLE_EN))
@@ -88,7 +91,8 @@ final class Tts {
             if (r == android.speech.tts.TextToSpeech.LANG_MISSING_DATA || r == android.speech.tts.TextToSpeech.LANG_NOT_SUPPORTED)
                 throw new Exception("The phone has no " + (lang.equals("ar") ? "Arabic" : "English")
                         + " voice installed. Add it in Settings → Language → Text-to-speech, or pick another voice.");
-            tts[0].setSpeechRate(0.92f);
+            pickVoice(c, tts[0], lang);
+            tts[0].setSpeechRate(lang.equals("ar") ? 0.94f : 0.97f);
             File wav = new File(c.getCacheDir(), "dev_tts.wav");
             if (wav.exists()) wav.delete();
             final java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
@@ -125,12 +129,10 @@ final class Tts {
                     throw new Exception("The phone's voice could not record this text.");
                 byte[] b = new byte[(int) wav.length()];
                 try (DataInputStream in = new DataInputStream(new FileInputStream(wav))) { in.readFully(b); }
-                ByteBuffer bb = ByteBuffer.wrap(b).order(ByteOrder.LITTLE_ENDIAN);
-                rate = bb.getInt(24);
-                int chn = Math.max(1, bb.getShort(22));
-                int n = (b.length - 44) / 2 / chn;
-                short[] s = new short[n];
-                for (int i = 0; i < n; i++) s[i] = bb.getShort(44 + i * 2 * chn);
+                Pcm one = decode(b, 22050);
+                rate = one.rate;
+                short[] s = one.s;
+                int n = s.length;
                 chunks.add(s);
                 total += n + rate / 6;
             }
@@ -140,6 +142,46 @@ final class Tts {
             return new Pcm(all, rate);
         } finally {
             try { tts[0].shutdown(); } catch (Exception ignored) { }
+        }
+    }
+
+    private static List<android.speech.tts.Voice> usable(android.speech.tts.TextToSpeech t, String lang) {
+        List<android.speech.tts.Voice> out = new ArrayList<>();
+        try {
+            for (android.speech.tts.Voice v : t.getVoices()) {
+                if (v == null || v.getLocale() == null) continue;
+                String l = v.getLocale().getLanguage();
+                if (!(l.equals(lang) || (lang.equals("ar") && l.equals("ara")) || (lang.equals("en") && l.equals("eng")))) continue;
+                if (v.getFeatures() != null && v.getFeatures().contains(android.speech.tts.TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)) continue;
+                out.add(v);
+            }
+        } catch (Exception ignored) { }   // some engines can't list their voices: their default is used
+        out.sort((a, b) -> a.getQuality() != b.getQuality() ? b.getQuality() - a.getQuality()
+                : a.isNetworkConnectionRequired() != b.isNetworkConnectionRequired() ? (a.isNetworkConnectionRequired() ? 1 : -1)
+                : a.getName().compareTo(b.getName()));
+        return out;
+    }
+
+    /** The voice the person chose; without a choice, the engine's own default. */
+    private static void pickVoice(Context c, android.speech.tts.TextToSpeech t, String lang) {
+        String want = Prefs.s(c, Prefs.DEV_VOICE + lang);
+        if (want.isEmpty()) return;
+        for (android.speech.tts.Voice v : usable(t, lang)) if (v.getName().equals(want)) { t.setVoice(v); return; }
+    }
+
+    /** The phone's voices for a language, best first: {name, "online" or ""}. */
+    static List<String[]> voices(Context c, String lang) throws Exception {
+        final java.util.concurrent.CountDownLatch ready = new java.util.concurrent.CountDownLatch(1);
+        final int[] st = {-1};
+        android.speech.tts.TextToSpeech t = new android.speech.tts.TextToSpeech(c.getApplicationContext(), s -> { st[0] = s; ready.countDown(); });
+        try {
+            if (!ready.await(10, java.util.concurrent.TimeUnit.SECONDS) || st[0] != android.speech.tts.TextToSpeech.SUCCESS)
+                throw new Exception("The phone's voice is not available. Install “Speech Services by Google” from the Play Store.");
+            List<String[]> out = new ArrayList<>();
+            for (android.speech.tts.Voice v : usable(t, lang)) out.add(new String[]{v.getName(), v.isNetworkConnectionRequired() ? "online" : ""});
+            return out;
+        } finally {
+            try { t.shutdown(); } catch (Exception ignored) { }
         }
     }
 

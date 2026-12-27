@@ -94,7 +94,9 @@ final class Generator {
             }
         }
 
-        pr.silent = true;   // Studio: no voice and no music in any video
+        pr.silent = true;   // Studio: no voice and no music in any video, except the voice of map videos
+        boolean voiced = pr.voiced();
+        final boolean mine = pr.sound.equals("mine");
 
         // ---- 1. voice (one clip per scene; cached)
         List<float[]> clips = new ArrayList<>();
@@ -105,7 +107,24 @@ final class Generator {
         for (int i = 0; i < n; i++) {
             checkCancel();
             status("Recording the voice… " + (i + 1) + " of " + n, 0.02f + 0.3f * i / n);
-            if (pr.silent) {
+            if (voiced) {
+                Project.Scene sc = pr.scenes.get(i);
+                if (mine) {
+                    if (!VoiceRec.has(c, sc.rec)) throw new Exception("Scene " + (i + 1) + " has no recording yet.");
+                    float[] x = AudioTools.toFloat(VoiceRec.load(c, sc.rec));
+                    AudioTools.highPass(x, 75);
+                    x = AudioTools.trim(x);
+                    AudioTools.normalize(x);
+                    clips.add(x);
+                } else try {
+                    clips.add(clip(Tts.speak(c, sc.spoken(), pr.lang, "device")));
+                } catch (Exception e) {
+                    if (!pr.soundOptional) throw e;
+                    voiced = false;   // auto mode on a phone without this voice
+                    clips.clear();
+                    i = -1;
+                }
+            } else if (pr.silent) {
                 double secs = pr.map ? 0.1 : readTime(pr, i);   // map videos have their own timing, below
                 clips.add(new float[(int) (secs * AudioTools.SR)]);
             } else clips.add(clip(Tts.speak(c, pr.scenes.get(i).spoken(), pr.lang)));
@@ -144,7 +163,7 @@ final class Generator {
             t = s.end;
             if (i + 1 < n) t += 0.28 + r.nextDouble() * 0.14;
         }
-        if (pr.map) { tl = plan(pr); t = tl.total - 0.9; }
+        if (pr.map) { tl = voiced ? plan(pr, clips) : plan(pr); t = tl.total - 0.9; }
         double total = t + (quote ? 2.4 : 0.9);
         if (quote) total = Math.max(total, 10);
         if (total > MAX_SECONDS)
@@ -171,10 +190,10 @@ final class Generator {
         for (int i = 0; i < n; i++) {
             float[] x = clips.get(i);
             int off = (int) (tl.segs.get(i).start * AudioTools.SR);
+            if (pr.map && !voiced) continue;
             for (int k = 0; k < x.length && off + k < total_n; k++) mix[off + k] += x[k];
         }
-        if (false) for (int i = 1; i < n; i++)
-            AudioTools.whoosh(mix, (int) (tl.segs.get(i).sceneStart * AudioTools.SR), look.seed + i, 0.05f);
+        if (voiced && pr.fx) effects(mix, stage, n, pr.mapSeed);
         String amb = Prefs.s(c, Prefs.AMBIENCE);
         float[] bg = null;
         float level = 0.11f;
@@ -209,7 +228,7 @@ final class Generator {
         float g = peak > 0.97f ? 0.97f / peak : 1f;
         short[] pcm = new short[total_n];
         for (int i = 0; i < total_n; i++) pcm[i] = (short) Math.max(-32767, Math.min(32767, mix[i] * g * 32767));
-        AudioTools.Aac aac = null;   // Studio: the video has no sound track
+        AudioTools.Aac aac = voiced ? AudioTools.encodeAac(pcm) : null;   // other Reel videos have no sound track
 
         // ---- 4. video
         File out = new File(c.getCacheDir(), "render.mp4");
@@ -272,6 +291,35 @@ final class Generator {
         return Math.max(3.2, Math.min(14, 1.4 + words * 0.36));
     }
 
+    /** Soft sounds under the voice: air for the camera's flights, a chime when a number appears. */
+    static void effects(float[] mix, MapStage stage, int n, long seed) {
+        for (int i = 0; i < n; i++) {
+            double[] f = stage.flightSound(i);
+            if (f[2] > 0) AudioTools.swoosh(mix, (int) ((f[0] - 0.05) * AudioTools.SR), f[1] + 0.25, seed + i, (float) (0.055 * f[2]));
+            double at = stage.numberAt(i);
+            if (at >= 0) AudioTools.chime(mix, (int) (at * AudioTools.SR), 0.045f);
+        }
+    }
+
+    /** Timing of a map video with a voice: every scene lasts as long as it is spoken, and captions follow the pauses. */
+    static Timeline plan(Project pr, List<float[]> clips) {
+        Timeline tl = new Timeline();
+        double t = 0.25;
+        for (int i = 0; i < pr.scenes.size(); i++) {
+            float[] x = clips.get(i);
+            Timeline.Seg s = new Timeline.Seg();
+            s.index = i;
+            s.start = t;
+            s.end = t + (double) x.length / AudioTools.SR;
+            addPhrases(s, pr.scenes.get(i).text, x);
+            tl.segs.add(s);
+            // a very short line still leaves the camera time to arrive and the map time to be seen
+            t = Math.max(s.end + 0.38, s.start + 2.6);
+        }
+        tl.finish(tl.segs.get(tl.segs.size() - 1).end + 1.4);
+        return tl;
+    }
+
     /** Timing of a map video (no randomness, so the review screen's previews match the video). */
     static Timeline plan(Project pr) {
         Timeline tl = new Timeline();
@@ -300,7 +348,7 @@ final class Generator {
     }
 
     /** Caption phrases for one scene, each timed to the real voice (snapped to the natural pauses). */
-    private void addPhrases(Timeline.Seg s, String text, float[] x) {
+    private static void addPhrases(Timeline.Seg s, String text, float[] x) {
         List<String> ph = Phrases.split(text);
         int k = ph.size();
         double[] w = new double[k];

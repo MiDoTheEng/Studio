@@ -22,6 +22,9 @@ final class Prefs {
     static final String LANG = "lang";                  // "ar" or "en": last used
     static final String TYPE = "type";                  // last used type
     static final String STYLE = "style";                // "map" = map videos, "" = photos and drawn backgrounds
+    static final String MAP_SOUND = "mapSound";         // map videos: "phone", "mine" or "silent"; last used
+    static final String MAP_FX = "mapFx";               // "1" = soft sound effects under the voice
+    static final String DEV_VOICE = "devVoice_";        // + language: the phone voice the person picked
     static final String LENGTH = "length";              // last used length
     static final String DRAFT = "draft";                // last topic typed
     static final String HISTORY = "history";            // JSON array of made videos
@@ -85,6 +88,8 @@ final class Prefs {
             case PHOTOS: return s(c, k, "1");
             case LANG: return s(c, k, "ar");
             case TYPE: return s(c, k, "auto");
+            case MAP_SOUND: return s(c, k, "phone");
+            case MAP_FX: return s(c, k, "1");
             case LENGTH: return s(c, k, "normal");
             default: return s(c, k, "");
         }

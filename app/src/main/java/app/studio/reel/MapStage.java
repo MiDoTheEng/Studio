@@ -191,6 +191,18 @@ final class MapStage {
         return clamp(new Cam(k.x, k.y + (k.w - w) * (EYE - 0.5) * RATIO, w));
     }
 
+    /** When the big number of a scene appears, or -1 when it has none. */
+    double numberAt(int i) { return pr.scenes.get(i).big.isEmpty() ? -1 : tl.segs.get(i).sceneStart + flight(i) * 0.6; }
+
+    /** {start, length, strength 0..1} of the camera's flight into a scene. */
+    double[] flightSound(int i) {
+        double s = tl.segs.get(i).sceneStart, d = flight(i);
+        if (i == 0) return new double[]{s, d, 0.6};
+        Cam a = plans.get(i - 1).cam, b = plans.get(i).cam;
+        double way = Math.hypot(a.x - b.x, a.y - b.y) / Math.max(a.w, b.w) + 0.45 * Math.abs(Math.log(a.w / b.w));
+        return new double[]{s, d, way < 0.12 ? 0 : Math.min(1, 0.35 + 0.5 * way)};
+    }
+
     private Cam camera(double t) {
         int i = tl.sceneAt(t);
         double u = (t - tl.segs.get(i).sceneStart) / flight(i);

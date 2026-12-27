@@ -30,6 +30,9 @@ public final class AutoMake {
         p.length = "short";
         p.map = Prefs.s(c, Prefs.STYLE).equals("map");
         p.mapSeed = System.currentTimeMillis();
+        p.sound = Prefs.s(c, Prefs.MAP_SOUND).equals("silent") ? "silent" : "phone";   // nobody is there to record
+        p.fx = Prefs.s(c, Prefs.MAP_FX).equals("1");
+        p.soundOptional = true;
         Ai.write(c, p);
         if (!p.map && Prefs.s(c, Prefs.PHOTOS).equals("1")) ImageFinder.find(c, p);
         Generator.Result r = new Generator(c, p, (t, pg, pv) -> { }).run();

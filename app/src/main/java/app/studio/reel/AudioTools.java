@@ -117,6 +117,47 @@ final class AudioTools {
     }
 
     /** A soft rising "swoosh" (filtered noise) mixed in at a scene change, so cuts feel designed. Original, generated. */
+    /** Air moving past while the camera flies: swells, brightens and settles over `secs`. */
+    static void swoosh(float[] mix, int at, double secs, long seed, float level) {
+        Random r = new Random(seed);
+        int len = (int) (SR * secs);
+        double lo = 0, band = 0;
+        for (int i = 0; i < len; i++) {
+            double w = r.nextDouble() * 2 - 1;
+            double u = (double) i / len, env = Math.sin(Math.PI * Math.pow(u, 0.8));
+            env *= env;
+            double f = 2 * Math.sin(Math.PI * (240 + 900 * env) / SR);   // the pitch of the air follows the speed
+            lo += f * band;
+            band += f * (w - lo - 0.75 * band);
+            int k = at + i;
+            if (k >= 0 && k < mix.length) mix[k] += (float) (band * env * level);
+        }
+    }
+
+    /** A soft two-note chime for a number that appears. */
+    static void chime(float[] mix, int at, float level) {
+        int len = (int) (SR * 0.9);
+        for (int n = 0; n < 2; n++) {
+            double f = n == 0 ? 659.26 : 987.77;
+            int off = at + (int) (SR * 0.085 * n);
+            for (int i = 0; i < len; i++) {
+                int k = off + i;
+                if (k < 0 || k >= mix.length) continue;
+                double t = (double) i / SR, env = Math.min(1, t / 0.006) * Math.exp(-t * 6.5);
+                mix[k] += (float) (level * env * (Math.sin(2 * Math.PI * f * t) + 0.22 * Math.sin(4 * Math.PI * f * t) * Math.exp(-t * 9)));
+            }
+        }
+    }
+
+    /** Removes the rumble of a hand-held microphone. */
+    static void highPass(float[] x, double hz) {
+        double a = 1 / (1 + 2 * Math.PI * hz / SR);
+        for (int pass = 0; pass < 2; pass++) {
+            double y = 0, last = 0;
+            for (int i = 0; i < x.length; i++) { double v = x[i]; y = a * (y + v - last); last = v; x[i] = (float) y; }
+        }
+    }
+
     static void whoosh(float[] mix, int at, long seed, float level) {
         Random r = new Random(seed);
         int len = (int) (SR * 0.42);

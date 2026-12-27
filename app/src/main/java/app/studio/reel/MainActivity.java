@@ -70,6 +70,12 @@ public class MainActivity extends Activity {
     private AudioTrack player;
     private String screen = "compose";
 
+    // map videos: recording your own voice
+    private static final int REQ_MIC = 77;
+    private VoiceRec rec;
+    private Project.Scene recScene;
+    private Runnable recTick;
+
     // review fields
     private final List<EditText[]> sceneFields = new ArrayList<>();
     private EditText titleF, descF, tagsF, labelF;
@@ -89,6 +95,7 @@ public class MainActivity extends Activity {
         app.studio.Fonts.follow(root);   // the same calm font as the rest of Studio
         takeShared(getIntent());
         showCompose();
+        ex.submit(() -> VoiceRec.clean(this));
     }
 
     @Override
@@ -136,6 +143,7 @@ public class MainActivity extends Activity {
     protected void onPause() {
         super.onPause();
         app.studio.LayoutEditor.detach(this);
+        stopRec(false);   // leaving the screen ends the recording and keeps it
     }
 
     @Override
@@ -154,7 +162,7 @@ public class MainActivity extends Activity {
         final String lang = Prefs.s(this, Prefs.LANG);
         final boolean ar = lang.equals("ar");
         LinearLayout col = page("Reel", true);
-        col.addView(label("Type an event or a title. Reel looks it up, writes the script and makes a silent vertical Short "
+        col.addView(label("Type an event or a title. Reel looks it up, writes the script and makes a vertical Short "
                 + "with the text on screen, starting straight with the story.", 14, MUTE));
         gap(col, 10);
         col.addView(engineLine());
@@ -236,6 +244,8 @@ public class MainActivity extends Activity {
             p.length = LEN_CODES[lenS.getSelectedItemPosition()];
             p.map = map;
             p.mapSeed = System.currentTimeMillis();
+            p.sound = Prefs.s(this, Prefs.MAP_SOUND);
+            p.fx = Prefs.s(this, Prefs.MAP_FX).equals("1");
             runWrite(p);
         }));
         gap(col, 10);
@@ -1326,6 +1336,7 @@ public class MainActivity extends Activity {
 
     private void showReview() {
         if (project.type.equals("quote")) { showQuoteReview(); return; }
+        stopRec(false);
         screen = "review";
         final Project p = project;
         final boolean ar = p.rtl();
@@ -1360,7 +1371,8 @@ public class MainActivity extends Activity {
         col.addView(safe);
 
         // ---------- scenes
-        double secs = p.map ? Generator.plan(p).total : p.words() / (ar ? 2.1 : 2.6) + p.scenes.size() * 0.35;
+        if (p.map) col.addView(soundCard(p));
+        double secs = p.map && !p.voiced() ? Generator.plan(p).total : p.words() / (ar ? 2.1 : 2.6) + p.scenes.size() * 0.35;
         col.addView(label("Scenes  ·  about " + (int) Math.round(secs) + " seconds  ·  edit anything", 15, ACC));
         gap(col, 6);
         sceneFields.clear();
@@ -1377,6 +1389,7 @@ public class MainActivity extends Activity {
             bg.setText(s.big);
             cv.addView(bg);
             final int idx = i;
+            if (p.voiced()) addVoiceRow(cv, s, t);
             EditText[] mf = p.map ? addMapRow(cv, s, ar) : null;
             if (!p.map && Prefs.s(this, Prefs.PHOTOS).equals("1")) addPhotoRow(cv, s);
             TextView rm = label("Remove this scene", 13, RED);
@@ -1423,6 +1436,8 @@ public class MainActivity extends Activity {
             if (isBlocked) { toast("This topic would limit your earnings — rewrite it or choose another topic."); return; }
             if (p.words() < 25) { toast("The script is too short for a Short — at least about 25 words."); return; }
             if (p.title.trim().isEmpty()) { toast("Add a title."); return; }
+            if (rec != null) { stopRec(false); toast("The recording ended. Tap again to make the video."); return; }
+            if (p.voiced() && p.sound.equals("mine")) { checkRecordings(p); return; }
             startGenerate();
         });
         if (isBlocked) go.setAlpha(0.5f);
@@ -1437,9 +1452,205 @@ public class MainActivity extends Activity {
             np.length = p.length;
             np.map = p.map;
             np.mapSeed = System.currentTimeMillis();
+            np.sound = p.sound;
+            np.fx = p.fx;
             runWrite(np);
         }));
         if (p.map) loadMapPreviews(p);
+    }
+
+    // ---------------------------------------------------------------- map videos: the sound
+
+    private LinearLayout soundCard(Project p) {
+        LinearLayout k = card();
+        k.addView(label("Sound of this video", 17, ACC));
+        gap(k, 8);
+        LinearLayout r = row();
+        String[][] o = {{"phone", "📱 Phone"}, {"mine", "🎙 My voice"}, {"silent", "🔇 Silent"}};
+        for (int i = 0; i < o.length; i++) {
+            final String code = o[i][0];
+            if (i > 0) gapH(r, 6);
+            Button b = choice(o[i][1], p.sound.equals(code), v -> {
+                collect();
+                p.sound = code;
+                Prefs.put(this, Prefs.MAP_SOUND, code);
+                showReview();
+            });
+            b.setTextSize(13);
+            b.setPadding(dp(4), dp(10), dp(4), dp(10));
+            r.addView(weight(b));
+        }
+        k.addView(r);
+        gap(k, 6);
+        k.addView(label(p.sound.equals("phone") ? "The phone reads the story: free, no Gemini used. Listen to a scene below before making the video."
+                : p.sound.equals("mine") ? "Record each scene below. The map and the captions follow your timing. A quiet room and the phone about 20 cm away sound best."
+                : "Text on screen only.", 12, MUTE));
+        if (p.sound.equals("phone")) { gap(k, 8); k.addView(small("Choose the phone's voice", v -> pickPhoneVoice(p.lang))); }
+        if (p.voiced()) {
+            CheckBox f = new CheckBox(this);
+            f.setText("Soft effects: camera flights and numbers");
+            f.setTextColor(TXT);
+            f.setChecked(p.fx);
+            f.setOnCheckedChangeListener((b, on) -> { p.fx = on; Prefs.put(this, Prefs.MAP_FX, on ? "1" : "0"); });
+            k.addView(f);
+        }
+        return k;
+    }
+
+    private void pickPhoneVoice(String lang) {
+        toast("Looking for voices…");
+        ex.submit(() -> {
+            try {
+                List<String[]> vs = Tts.voices(this, lang);
+                ui.post(() -> {
+                    if (isFinishing()) return;
+                    if (vs.isEmpty()) {
+                        new AlertDialog.Builder(this).setMessage("This phone has no " + (lang.equals("ar") ? "Arabic" : "English")
+                                + " voices to choose from. Install one in the phone's text-to-speech settings, or record your own voice.")
+                                .setPositiveButton("OK", null).show();
+                        return;
+                    }
+                    String cur = Prefs.s(this, Prefs.DEV_VOICE + lang);
+                    String[] names = new String[vs.size() + 1];
+                    names[0] = "Phone's default";
+                    int on = 0;
+                    for (int i = 0; i < vs.size(); i++) {
+                        names[i + 1] = "Voice " + (i + 1) + (vs.get(i)[1].isEmpty() ? "" : "  (needs internet)");
+                        if (vs.get(i)[0].equals(cur)) on = i + 1;
+                    }
+                    // a tap chooses the voice and plays it
+                    new AlertDialog.Builder(this).setTitle("Tap a voice to hear it").setSingleChoiceItems(names, on, (d, w) -> {
+                        Prefs.put(this, Prefs.DEV_VOICE + lang, w == 0 ? "" : vs.get(w - 1)[0]);
+                        speakPhone(lang.equals("ar") ? "هُنَا تَبْدَأُ الحِكَايَةُ، عَلَى ضِفَافِ النِّيلِ." : "This is where the story begins, on the banks of the Nile.", lang);
+                    }).setPositiveButton("Done", null).show();
+                });
+            } catch (Exception e) { ui.post(() -> error(e)); }
+        });
+    }
+
+    private void speakPhone(String text, String lang) {
+        ex.submit(() -> {
+            try {
+                Tts.Pcm p = Tts.speak(this, text, lang, "device");
+                ui.post(() -> { if (screen.equals("review")) play(p); });
+            } catch (Exception e) { ui.post(() -> error(e)); }
+        });
+    }
+
+    /** Under a scene's text: hear the phone read it, or record it yourself. */
+    private void addVoiceRow(LinearLayout cv, Project.Scene s, EditText text) {
+        gap(cv, 6);
+        final Project p = project;
+        if (p.sound.equals("phone")) {
+            cv.addView(small("▶  Listen", v -> {
+                String now = text.getText().toString().trim();
+                if (now.isEmpty()) return;
+                toast("One moment…");
+                speakPhone(now.equals(s.text) ? s.spoken() : now, p.lang);
+            }));
+            return;
+        }
+        final TextView st = label("", 12, MUTE);
+        final Button[] bs = new Button[2];   // record, play
+        final Runnable show = () -> {
+            boolean has = VoiceRec.has(this, s.rec);
+            boolean old = has && !s.recText.equals(text.getText().toString().trim());
+            bs[0].setText(has ? "●  Record again" : "●  Record");
+            bs[1].setEnabled(has);
+            bs[1].setAlpha(has ? 1f : 0.4f);
+            st.setText(!has ? "Not recorded yet." : old ? "The text changed after this recording — record it again."
+                    : String.format(Locale.US, "Recorded  ·  %.1f seconds", VoiceRec.seconds(this, s.rec)));
+            st.setTextColor(!has ? MUTE : old ? AMBER : GREEN);
+        };
+        bs[1] = small("▶  Play", v -> {
+            if (rec != null) return;
+            try { play(VoiceRec.load(this, s.rec)); } catch (Exception e) { error(e); }
+        });
+        bs[0] = small("", v -> {
+            if (rec != null) {
+                boolean same = recScene == s;
+                stopRec(false);
+                if (!same) toast("The other scene's recording ended. Tap Record again.");
+                return;
+            }
+            if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, REQ_MIC);
+                return;
+            }
+            if (player != null) { player.release(); player = null; }
+            final String words = text.getText().toString().trim();
+            final VoiceRec me = new VoiceRec();
+            try {
+                me.start(getApplicationContext(), (file, secs, problem) -> ui.post(() -> {
+                    if (rec == me) endRec();
+                    if (!problem.isEmpty()) toast(problem);
+                    else { s.rec = file; s.recText = words; }
+                    // the screen may have been redrawn meanwhile: show the new state there
+                    if (st.isAttachedToWindow()) show.run();
+                    else if (screen.equals("review") && project == p) { collect(); showReview(); }
+                }));
+            } catch (Exception e) { error(e); return; }
+            rec = me;
+            recScene = s;
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            bs[0].setText("■  Stop");
+            st.setTextColor(RED);
+            final long t0 = System.currentTimeMillis();
+            recTick = new Runnable() {
+                @Override public void run() {
+                    if (rec != me) return;
+                    st.setText("Recording…  " + (System.currentTimeMillis() - t0) / 1000 + " s   (read the text above)");
+                    ui.postDelayed(this, 500);
+                }
+            };
+            recTick.run();
+        });
+        LinearLayout r = row();
+        r.addView(weight(bs[0]));
+        gapH(r, 6);
+        r.addView(weight(bs[1]));
+        cv.addView(r);
+        gap(cv, 4);
+        cv.addView(st);
+        show.run();
+    }
+
+    private void endRec() {
+        rec = null;
+        recScene = null;
+        if (recTick != null) ui.removeCallbacks(recTick);
+        recTick = null;
+        if (gen == null) getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+    }
+
+    /** Ends a recording in progress; `drop` throws it away. */
+    private void stopRec(boolean drop) {
+        VoiceRec r = rec;
+        if (r == null) return;
+        if (drop) r.cancel(); else r.stop();
+        endRec();
+    }
+
+    /** Own voice: every scene must be recorded with the words it has now. */
+    private void checkRecordings(Project p) {
+        StringBuilder miss = new StringBuilder(), changed = new StringBuilder();
+        for (int i = 0; i < p.scenes.size(); i++) {
+            Project.Scene s = p.scenes.get(i);
+            if (!VoiceRec.has(this, s.rec)) miss.append(miss.length() > 0 ? ", " : "").append(i + 1);
+            else if (!s.recText.equals(s.text)) changed.append(changed.length() > 0 ? ", " : "").append(i + 1);
+        }
+        if (miss.length() > 0) { toast("Record your voice for scene " + miss + " first, or choose another sound."); return; }
+        if (changed.length() == 0) { startGenerate(); return; }
+        new AlertDialog.Builder(this).setMessage("The text of scene " + changed + " changed after you recorded it, so the captions won't match your voice.")
+                .setPositiveButton("Use it anyway", (d, w) -> startGenerate()).setNegativeButton("Go back", null).show();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
+        super.onRequestPermissionsResult(req, perms, res);
+        if (req != REQ_MIC) return;
+        toast(res.length > 0 && res[0] == android.content.pm.PackageManager.PERMISSION_GRANTED ? "Ready — tap Record and read the scene."
+                : "Without the microphone permission you can't record. Allow it in the phone's app settings, or use the phone's voice.");
     }
 
     // ---------------------------------------------------------------- map videos: the map of each scene
@@ -1705,6 +1916,8 @@ public class MainActivity extends Activity {
     }
 
     private void startGenerate() {
+        stopRec(true);
+        if (player != null) { player.release(); player = null; }
         mapRun++;   // stop drawing previews: the video needs the memory
         screen = "progress";
         LinearLayout col = page("Making your Short", false);
@@ -2103,6 +2316,7 @@ public class MainActivity extends Activity {
         String txt;
         int color = MUTE;
         if (!gKey) { txt = "No Gemini key yet — add it in Studio's first screen (مفاتيح API)."; color = AMBER; }
+        else if (Prefs.s(this, Prefs.STYLE).equals("map")) { txt = "Sound: you choose it for each map video, after the script is written."; }
         else if (true) { txt = "Silent video: text on screen, no voice, no music."; }
         else if (eng.equals("device")) { txt = "Voice: the phone's own voice (free, no limit)."; }
         else if (eng.equals("azure") && !aKey) { txt = "Voice: Azure, but no Azure key yet — open Settings."; color = AMBER; }
