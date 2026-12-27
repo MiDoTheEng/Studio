@@ -34,7 +34,7 @@ public class MapFramesTest {
         log.println("missing pictures " + m.prepare(null) + " credits " + m.credits() + " total " + tl.total);
         Bitmap b = Bitmap.createBitmap(1080, 1920, Bitmap.Config.ARGB_8888);
         Canvas k = new Canvas(b);
-        Process ff = new ProcessBuilder("ffmpeg", "-y", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", "1080x1920", "-r", "24", "-i", "-", "-vf", "scale=720:-2", "-c:v", "libx264", "-crf", "23", "-preset", "veryfast", "-pix_fmt", "yuv420p", dir + "/" + lang + ".mp4").redirectErrorStream(true).redirectOutput(new File(dir, lang + "-ff.log")).start();
+        Process ff = new ProcessBuilder("ffmpeg", "-y", "-f", "rawvideo", "-pix_fmt", "bgra", "-s", "1080x1920", "-r", "24", "-i", "-", "-vf", "scale=720:-2", "-c:v", "libx264", "-crf", "23", "-preset", "veryfast", "-pix_fmt", "yuv420p", dir + "/" + lang + ".mp4").redirectErrorStream(true).redirectOutput(new File(dir, lang + "-ff.log")).start();
         OutputStream o = ff.getOutputStream();
         java.nio.ByteBuffer bb = java.nio.ByteBuffer.allocate(1080 * 1920 * 4);
         long t0 = System.nanoTime(), draw = 0; int n = (int) (tl.total * 24);
