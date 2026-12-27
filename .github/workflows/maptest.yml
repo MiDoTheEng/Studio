@@ -4,26 +4,18 @@ permissions: { contents: write }
 jobs:
   t:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with: { ref: 66b8a342dfcb776c7d94a4a5d1ec804b390490f2 }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.9' }
-      - run: sudo apt-get install -y -q ffmpeg > /dev/null; mkdir -p out
+      - run: gradle assembleRelease --no-daemon
       - run: |
-          pip install -q piper-tts pathvalidate
-          python -m piper.download_voices ar_JO-kareem-medium en_US-ryan-high
-          python - <<'P'
-          import json,subprocess
-          for l,v in (('ar','ar_JO-kareem-medium'),('en','en_US-ryan-high')):
-              for i,s in enumerate(json.load(open(f'app/src/test/{l}.json'))['scenes']):
-                  subprocess.run(['python','-m','piper','-m',v,'-f',f'out/v-{l}{i}.wav'],input=s['text'].encode(),check=True)
-          P
-      - run: gradle testReleaseUnitTest --tests '*MapFramesTest*' --no-daemon > out/gradle.txt 2>&1 || true
-      - run: |
-          for l in ar en; do ffmpeg -v error -y -i out/$l.mp4 -f s16le -ar 44100 -ac 1 -i out/$l-mix.raw -c:v copy -c:a aac -b:a 160k out/$l-sound.mp4 || true; done; rm -f out/ar.mp4 out/en.mp4
-          tail -c 30000 out/gradle.txt > out/g.txt; rm out/gradle.txt
-          cd out && git init -q && git checkout -q -b map-out && git add -A && git -c user.name=ci -c user.email=ci@x commit -qm out
+          mkdir -p out && cp app/build/outputs/apk/release/*.apk out/Studio.apk && git rev-parse HEAD > out/commit.txt
+          $(ls -d $ANDROID_HOME/build-tools/* | tail -1)/apksigner verify --print-certs out/Studio.apk > out/sign.txt
+          sha256sum out/Studio.apk >> out/sign.txt
+          cd out && git init -q && git checkout -q -b map-out && git add -A && git -c user.name=ci -c user.email=ci@x commit -qm apk
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" map-out
