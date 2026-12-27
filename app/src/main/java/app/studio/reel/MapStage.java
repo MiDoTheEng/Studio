@@ -38,7 +38,7 @@ import java.util.regex.Pattern;
 final class MapStage {
     private static final int W = Renderer.W, H = Renderer.H;
     private static final double RATIO = (double) H / W;
-    private static final double MAX_W = 0.5;            // wider than this and the frame would run past the poles
+    private static final double MAX_W = 0.44;           // wider than this and the frame would run past the poles
     private static final float EYE = 0.42f;             // the subject sits a little above the middle, clear of the captions
     private static final float LABEL_TOP = 400, LABEL_BOTTOM = 1190, LABEL_LEFT = 60, LABEL_RIGHT = 960;
     private static final int[] COLORS = {0xFFF0413E, 0xFF2F8BFF, 0xFF30C463, 0xFFFF9420, 0xFFA45CF0, 0xFF10BFD4};
@@ -54,7 +54,7 @@ final class MapStage {
     /** One satellite picture, placed on the map. */
     private static final class Pic {
         double x0, y0, x1, y1, w;
-        final List<Object[]> parts = new ArrayList<>();   // {File, x0, x1}
+        final List<Object[]> parts = new ArrayList<>();   // {File, x0, x1, Sentinel?}
         Bitmap bmp;
         boolean failed;
     }
@@ -173,7 +173,7 @@ final class MapStage {
     private static Cam clamp(Cam c) {
         c.w = Math.min(MAX_W, c.w);
         double h = c.w * RATIO / 2;
-        c.y = Math.max(0.02 + h, Math.min(0.98 - h, c.y));
+        c.y = Math.max(0.03 + h, Math.min(0.83 - h, c.y));   // no long stretch of polar ice
         return c;
     }
 
@@ -234,7 +234,7 @@ final class MapStage {
         for (double w : widths) {
             Pic k = new Pic();
             k.w = w;
-            double hw = w * 0.61, hh = w * RATIO * 0.58;
+            double hw = w * 0.69, hh = w * RATIO * 0.66;
             k.x0 = p.cam.x - hw;
             k.x1 = p.cam.x + hw;
             k.y0 = Math.max(0, p.cam.y - hh);
@@ -272,21 +272,23 @@ final class MapStage {
             MapImagery.Shot s = MapImagery.get(c, a - n, p.y0, b - n, p.y1, w, size[1]);
             if (s == null) { p.failed = true; return false; }
             if (s.s2) usedS2 = true; else usedNasa = true;
-            got.add(new Object[]{s.file, a, b});
+            got.add(new Object[]{s.file, a, b, s.s2});
         }
         p.parts.addAll(got);
         return !got.isEmpty();
     }
 
     private static int[] size(Pic p) {
-        int w = 1200;
+        int w = 1350;
         return new int[]{w, (int) Math.round(w * (p.y1 - p.y0) / (p.x1 - p.x0))};
     }
 
-    private Paint graded() {
+    /** Brings the two sources to the same mood: NASA's is a little dark, Sentinel's deserts are almost white. */
+    private Paint graded(boolean s2) {
         ColorMatrix m = new ColorMatrix();
-        m.setSaturation(1.12f);
-        m.postConcat(new ColorMatrix(new float[]{1.10f, 0, 0, 0, 2, 0, 1.12f, 0, 0, 7, 0, 0, 1.08f, 0, 9, 0, 0, 0, 1, 0}));
+        m.setSaturation(s2 ? 0.86f : 1.12f);
+        m.postConcat(new ColorMatrix(s2 ? new float[]{0.86f, 0, 0, 0, -4, 0, 0.79f, 0, 0, -2, 0, 0, 0.76f, 0, 6, 0, 0, 0, 1, 0}
+                : new float[]{1.10f, 0, 0, 0, 2, 0, 1.12f, 0, 0, 9, 0, 0, 1.06f, 0, 9, 0, 0, 0, 1, 0}));
         Paint q = new Paint(Paint.FILTER_BITMAP_FLAG);
         q.setColorFilter(new ColorMatrixColorFilter(m));
         return q;
@@ -299,18 +301,17 @@ final class MapStage {
         Bitmap out = Bitmap.createBitmap(z[0], z[1], Bitmap.Config.ARGB_8888);
         Canvas k = new Canvas(out);
         double s = z[0] / (p.x1 - p.x0);
-        Paint q = graded();
         for (Object[] o : p.parts) {
             Bitmap b = MapImagery.load((java.io.File) o[0]);
             if (b == null) { out.recycle(); p.parts.clear(); p.failed = true; return null; }
-            k.drawBitmap(b, null, new RectF((float) (((double) o[1] - p.x0) * s), 0, (float) (((double) o[2] - p.x0) * s), z[1]), q);
+            k.drawBitmap(b, null, new RectF((float) (((double) o[1] - p.x0) * s), 0, (float) (((double) o[2] - p.x0) * s), z[1]), graded((Boolean) o[3]));
             b.recycle();
         }
         if (p.x1 - p.x0 > MapGeo.km(260, (p.y0 + p.y1) / 2)) borders(k, p.x0, p.y0, s, z[0], z[1], 2.2f, 88);
         // soft edges, so a picture melts into the wider one under it
         Paint e = new Paint();
         e.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
-        float fx = z[0] * 0.07f, fy = z[1] * 0.05f;
+        float fx = z[0] * 0.13f, fy = z[1] * 0.11f;
         e.setShader(new LinearGradient(0, 0, z[0], 0, new int[]{0, 0xFF000000, 0xFF000000, 0}, new float[]{0, fx / z[0], 1 - fx / z[0], 1}, Shader.TileMode.CLAMP));
         k.drawRect(0, 0, z[0], z[1], e);
         e.setShader(new LinearGradient(0, 0, 0, z[1], new int[]{p.y0 <= 0 ? 0xFF000000 : 0, 0xFF000000, 0xFF000000, p.y1 >= 1 ? 0xFF000000 : 0},
@@ -326,7 +327,7 @@ final class MapStage {
             Bitmap b = BitmapFactory.decodeStream(in);
             base = Bitmap.createBitmap(b.getWidth(), b.getHeight(), Bitmap.Config.ARGB_8888);
             Canvas k = new Canvas(base);
-            k.drawBitmap(b, 0, 0, graded());
+            k.drawBitmap(b, 0, 0, graded(false));
             borders(k, 0, 0, b.getWidth(), b.getWidth(), b.getHeight(), 1.3f, 70);
             b.recycle();
         } catch (Exception e) {
@@ -379,10 +380,10 @@ final class MapStage {
             rect.set(px(n), py(0), px(n + 1), py(1));
             cv.drawBitmap(b, null, rect, full(1));
         }
-        for (int j = 0; j < plans.size(); j++) {
-            boolean on = j == i || (j == i - 1 && u < 1);
-            if (on) for (Pic p : plans.get(j).pics) paint(cv, p, k);
-        }
+        List<Pic> show = new ArrayList<>(plans.get(i).pics);
+        if (i > 0 && u < 1) for (Pic p : plans.get(i - 1).pics) if (!show.contains(p)) show.add(p);
+        show.sort((p, q) -> Double.compare(q.w, p.w));   // the sharpest picture is always on top
+        for (Pic p : show) paint(cv, p, k);
         // let go of the pictures that are behind us
         for (Pic p : picCache.values())
             if (p.bmp != null && !plans.get(i).pics.contains(p) && !(i > 0 && u < 1 && plans.get(i - 1).pics.contains(p))) { p.bmp.recycle(); p.bmp = null; }
@@ -403,7 +404,7 @@ final class MapStage {
     private Paint full(float a) { img.setAlpha((int) (255 * a)); return img; }
 
     private void paint(Canvas cv, Pic p, Cam k) {
-        float a = Util.clamp((Math.log(p.w * 2.1) - Math.log(k.w)) / Math.log(2.1 / 1.25));
+        float a = Util.clamp((Math.log(p.w * 1.75) - Math.log(k.w)) / Math.log(1.75 / 1.07));
         if (a <= 0 || p.x1 < left || p.x0 > left + k.w || p.y1 < top || p.y0 > top + k.w * RATIO) return;
         Bitmap b = bitmap(p);
         if (b == null) return;
@@ -644,7 +645,7 @@ final class MapStage {
             br.offset(Math.max(0, LABEL_LEFT - br.left) - Math.max(0, br.right - LABEL_RIGHT), 0);
             n.dx = br.centerX() - x;
             n.dy = br.centerY() - y;
-            taken.add(br);
+            taken.add(padded(br));
         }
         List<MapGeo.Country> cs = new ArrayList<>();
         for (String k : p.shot.countries) if (geo.get(k) != null) cs.add(geo.get(k));
@@ -681,17 +682,17 @@ final class MapStage {
             float hw = wide(s, size) / 2 + 10, hh = size * 0.62f, best = 1e9f;
             RectF br = null;
             float bx = ax, by = ay;
-            for (float[] q : in) for (int up = 0; up < 3; up++) {
+            for (float[] q : in) for (int up = 0; up < 5; up++) {
                 float cx = Math.max(LABEL_LEFT + hw, Math.min(LABEL_RIGHT - hw, q[0]));
-                float cy = q[1] + (up == 0 ? 0 : up == 1 ? -size * 1.1f : size * 1.1f);
+                float cy = q[1] + (up == 0 ? 0 : up == 1 ? -size * 1.1f : up == 2 ? size * 1.1f : up == 3 ? -size * 2.2f : size * 2.2f);
                 if (hw * 2 > LABEL_RIGHT - LABEL_LEFT) cx = (LABEL_LEFT + LABEL_RIGHT) / 2;
                 RectF r = new RectF(cx - hw, cy - hh, cx + hw, cy + hh);
-                float cost = (float) Math.hypot(cx - ax, cy - ay) + overlap(r, taken) * 4 + (up == 0 ? 0 : 70) + out(r) * 40;
+                float cost = (float) Math.hypot(cx - ax, cy - ay) + overlap(r, taken) * 4 + (up == 0 ? 0 : up < 3 ? 70 : 130) + out(r) * 40;
                 if (cost < best) { best = cost; br = r; bx = cx; by = cy; }
             }
             n.wx = left + bx / scale;
             n.wy = top + by / scale;
-            taken.add(br);
+            taken.add(padded(br));
             p.names.add(n);
         }
         left = sl;
@@ -699,11 +700,13 @@ final class MapStage {
         scale = ss;
     }
 
+    private static RectF padded(RectF r) { return new RectF(r.left - 8, r.top - 14, r.right + 8, r.bottom + 14); }
+
     private static float overlap(RectF r, List<RectF> taken) {
         float sum = 0;
         for (RectF o : taken) {
             float w = Math.min(r.right, o.right) - Math.max(r.left, o.left), h = Math.min(r.bottom, o.bottom) - Math.max(r.top, o.top);
-            if (w > 0 && h > 0) sum += 60 + Math.min(w, h) * 4;
+            if (w > 0 && h > 0) sum += 140 + Math.min(w, h) * 8;
         }
         return sum;
     }
@@ -786,10 +789,12 @@ final class MapStage {
                     q = sp;
                 }
             }
+            Paint.FontMetrics fm = p.getFontMetrics();
+            float gap = Math.min(1.1f, 1.3f * size / Math.max(1f, fm.bottom - fm.top));   // some Arabic fonts leave very wide gaps
             l[k] = StaticLayout.Builder.obtain(q, 0, q.length(), p, 880)
                     .setAlignment(Layout.Alignment.ALIGN_CENTER)
                     .setTextDirection(pr.rtl() ? TextDirectionHeuristics.FIRSTSTRONG_RTL : TextDirectionHeuristics.FIRSTSTRONG_LTR)
-                    .setLineSpacing(0, 1.06f).setIncludePad(true).build();
+                    .setLineSpacing(0, gap).setIncludePad(true).build();
         }
         layouts.put(key, l);
         return l;
