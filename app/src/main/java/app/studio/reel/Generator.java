@@ -295,7 +295,7 @@ final class Generator {
     static void effects(float[] mix, MapStage stage, int n, long seed) {
         for (int i = 0; i < n; i++) {
             double[] f = stage.flightSound(i);
-            if (f[2] > 0) AudioTools.swoosh(mix, (int) ((f[0] - 0.05) * AudioTools.SR), f[1] + 0.25, seed + i, (float) (0.055 * f[2]));
+            if (f[2] > 0) AudioTools.swoosh(mix, (int) ((f[0] - 0.05) * AudioTools.SR), f[1] + 0.25, seed + i, (float) (0.1 * f[2]));
             double at = stage.numberAt(i);
             if (at >= 0) AudioTools.chime(mix, (int) (at * AudioTools.SR), 0.045f);
         }
