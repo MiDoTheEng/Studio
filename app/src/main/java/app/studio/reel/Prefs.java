@@ -21,6 +21,7 @@ final class Prefs {
     static final String AMBIENCE = "ambience";          // "none", "wind", "drone"
     static final String LANG = "lang";                  // "ar" or "en": last used
     static final String TYPE = "type";                  // last used type
+    static final String STYLE = "style";                // "map" = map videos, "" = photos and drawn backgrounds
     static final String LENGTH = "length";              // last used length
     static final String DRAFT = "draft";                // last topic typed
     static final String HISTORY = "history";            // JSON array of made videos

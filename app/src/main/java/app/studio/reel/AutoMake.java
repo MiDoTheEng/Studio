@@ -28,8 +28,10 @@ public final class AutoMake {
         p.lang = lang;
         p.type = d.type == null || d.type.isEmpty() ? "auto" : d.type;
         p.length = "short";
+        p.map = Prefs.s(c, Prefs.STYLE).equals("map");
+        p.mapSeed = System.currentTimeMillis();
         Ai.write(c, p);
-        if (Prefs.s(c, Prefs.PHOTOS).equals("1")) ImageFinder.find(c, p);
+        if (!p.map && Prefs.s(c, Prefs.PHOTOS).equals("1")) ImageFinder.find(c, p);
         Generator.Result r = new Generator(c, p, (t, pg, pv) -> { }).run();
         return new String[]{r.uri.toString(), r.title, r.description};
     }

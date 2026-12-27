@@ -143,6 +143,8 @@ public class MainActivity extends Activity {
         super.onDestroy();
         if (player != null) player.release();
         ex.shutdownNow();
+        mapRun++;
+        mapEx.shutdownNow();
     }
 
     // ================================================================== screens
@@ -166,6 +168,22 @@ public class MainActivity extends Activity {
         col.addView(lr);
         gap(col, 12);
 
+        final boolean map = Prefs.s(this, Prefs.STYLE).equals("map");
+        final EditText topicF = field(ar ? "اكتب الحدث أو العنوان…" : "Type the event or title…", ar, 4);
+        topicF.setText(Prefs.s(this, Prefs.DRAFT, ""));
+        col.addView(label("Look of the video", 13, MUTE));
+        LinearLayout sr = row();
+        sr.addView(weight(choice("🗺 Map", map, v -> { Prefs.put(this, Prefs.DRAFT, topicF.getText().toString().trim()); Prefs.put(this, Prefs.STYLE, "map"); showCompose(); })));
+        gapH(sr, 10);
+        sr.addView(weight(choice("🖼 Photos", !map, v -> { Prefs.put(this, Prefs.DRAFT, topicF.getText().toString().trim()); Prefs.put(this, Prefs.STYLE, ""); showCompose(); })));
+        col.addView(sr);
+        if (map) {
+            gap(col, 6);
+            col.addView(label("A satellite map that flies from place to place, countries that light up, routes and numbers. "
+                    + "Best for borders, wars, trade, travel, islands and “why is this place like that” stories.", 12, MUTE));
+        }
+        gap(col, 12);
+
         LinearLayout opts = row();
         LinearLayout c1 = new LinearLayout(this);
         c1.setOrientation(LinearLayout.VERTICAL);
@@ -183,8 +201,6 @@ public class MainActivity extends Activity {
         col.addView(opts);
         gap(col, 12);
 
-        EditText topicF = field(ar ? "اكتب الحدث أو العنوان…" : "Type the event or title…", ar, 4);
-        topicF.setText(Prefs.s(this, Prefs.DRAFT, ""));
         col.addView(topicF);
         gap(col, 8);
         CheckBox photosC = new CheckBox(this);
@@ -192,7 +208,7 @@ public class MainActivity extends Activity {
         photosC.setTextColor(TXT);
         photosC.setChecked(Prefs.s(this, Prefs.PHOTOS).equals("1"));
         photosC.setOnCheckedChangeListener((b, on) -> Prefs.put(this, Prefs.PHOTOS, on ? "1" : "0"));
-        col.addView(photosC);
+        if (!map) col.addView(photosC);
         gap(col, 12);
 
         col.addView(btn("Ideas — what people care about now", false, v -> {
@@ -218,6 +234,8 @@ public class MainActivity extends Activity {
             p.lang = lang;
             p.type = TYPE_CODES[typeS.getSelectedItemPosition()];
             p.length = LEN_CODES[lenS.getSelectedItemPosition()];
+            p.map = map;
+            p.mapSeed = System.currentTimeMillis();
             runWrite(p);
         }));
         gap(col, 10);
@@ -1293,11 +1311,12 @@ public class MainActivity extends Activity {
     }
 
     private void runWrite(Project p) {
-        showBusy("Looking it up, writing the script and finding free photos… this takes up to a minute.");
+        showBusy(p.map ? "Looking it up, writing the script and placing it on the map… this takes up to a minute."
+                : "Looking it up, writing the script and finding free photos… this takes up to a minute.");
         ex.submit(() -> {
             try {
                 Ai.write(this, p);
-                if (Prefs.s(this, Prefs.PHOTOS).equals("1")) ImageFinder.find(this, p);
+                if (!p.map && Prefs.s(this, Prefs.PHOTOS).equals("1")) ImageFinder.find(this, p);
                 ui.post(() -> { project = p; showReview(); });
             } catch (Throwable e) {
                 ui.post(() -> { if (project != null && project.checked && project != p) showReview(); else showCompose(); error(e); });
@@ -1335,14 +1354,17 @@ public class MainActivity extends Activity {
         int today = Generator.madeToday(this);
         if (today >= 3)
             safe.addView(status(AMBER, "You've made " + today + " different Shorts today. A steady pace looks more natural than bursts."));
-        safe.addView(status(GREEN, "Originality: your own script, voice and drawn visuals — no stock footage and nothing from other creators."));
+        safe.addView(status(GREEN, "Originality: your own script and " + (p.map ? "a map drawn for it — the satellite pictures are free to use and credited in the description."
+                : "drawn visuals — no stock footage and nothing from other creators.")));
+        if (p.map) safe.addView(status(AMBER, "Borders follow who controls the land today (Natural Earth). Look twice at the map when a story touches a disputed area."));
         col.addView(safe);
 
         // ---------- scenes
-        double secs = p.words() / (ar ? 2.1 : 2.6) + p.scenes.size() * 0.35;
+        double secs = p.map ? Generator.plan(p).total : p.words() / (ar ? 2.1 : 2.6) + p.scenes.size() * 0.35;
         col.addView(label("Scenes  ·  about " + (int) Math.round(secs) + " seconds  ·  edit anything", 15, ACC));
         gap(col, 6);
         sceneFields.clear();
+        mapViews.clear();
         for (int i = 0; i < p.scenes.size(); i++) {
             Project.Scene s = p.scenes.get(i);
             LinearLayout cv = card();
@@ -1355,7 +1377,8 @@ public class MainActivity extends Activity {
             bg.setText(s.big);
             cv.addView(bg);
             final int idx = i;
-            if (Prefs.s(this, Prefs.PHOTOS).equals("1")) addPhotoRow(cv, s);
+            EditText[] mf = p.map ? addMapRow(cv, s, ar) : null;
+            if (!p.map && Prefs.s(this, Prefs.PHOTOS).equals("1")) addPhotoRow(cv, s);
             TextView rm = label("Remove this scene", 13, RED);
             rm.setPadding(0, dp(8), 0, 0);
             rm.setOnClickListener(x -> {
@@ -1365,7 +1388,7 @@ public class MainActivity extends Activity {
                 showReview();
             });
             cv.addView(rm);
-            sceneFields.add(new EditText[]{t, bg});
+            sceneFields.add(mf == null ? new EditText[]{t, bg} : new EditText[]{t, bg, mf[0], mf[1], mf[2]});
             col.addView(cv);
         }
 
@@ -1412,8 +1435,150 @@ public class MainActivity extends Activity {
             np.lang = p.lang;
             np.type = p.type;
             np.length = p.length;
+            np.map = p.map;
+            np.mapSeed = System.currentTimeMillis();
             runWrite(np);
         }));
+        if (p.map) loadMapPreviews(p);
+    }
+
+    // ---------------------------------------------------------------- map videos: the map of each scene
+
+    private final List<ImageView> mapViews = new ArrayList<>();
+    private final java.util.LinkedHashMap<String, Bitmap> mapShots = new java.util.LinkedHashMap<>();
+    private final ExecutorService mapEx = Executors.newSingleThreadExecutor();
+    private volatile int mapRun;
+
+    /** The scene's real frame, and what is on its map: countries, places, closer or wider. */
+    private EditText[] addMapRow(LinearLayout cv, Project.Scene s, boolean ar) {
+        gap(cv, 6);
+        EditText sl = field(ar ? "وصف الرقم الكبير (اختياري)" : "What the big number is (optional)", ar, 1);
+        sl.setText(s.map.statLabel);
+        cv.addView(sl);
+        gap(cv, 8);
+        ImageView iv = new ImageView(this);
+        iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        GradientDrawable g = new GradientDrawable();
+        g.setCornerRadius(dp(12));
+        g.setColor(FIELD);
+        iv.setBackground(g);
+        iv.setClipToOutline(true);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(180), dp(320));
+        lp.gravity = Gravity.CENTER_HORIZONTAL;
+        cv.addView(iv, lp);
+        mapViews.add(iv);
+        gap(cv, 8);
+        LinearLayout r = row();
+        r.addView(weight(small("−  Wider", v -> { collect(); s.map.step(-1); showReview(); })));
+        gapH(r, 6);
+        r.addView(weight(small("+  Closer", v -> { collect(); s.map.step(1); showReview(); })));
+        gapH(r, 6);
+        r.addView(weight(small("Update map", v -> { collect(); showReview(); })));
+        cv.addView(r);
+        gap(cv, 8);
+        cv.addView(label("Countries that light up (names, separated by commas)", 12, MUTE));
+        EditText cf = field(ar ? "مصر، السودان" : "Egypt, Sudan", ar, 1);
+        cf.setText(TextUtils.join(ar ? "، " : ", ", countryNames(s.map, ar)));
+        cv.addView(cf);
+        gap(cv, 6);
+        cv.addView(label("Places with a dot (cities, islands, straits…)", 12, MUTE));
+        EditText pf = field(ar ? "القاهرة، بورسعيد" : "Cairo, Port Said", ar, 1);
+        List<String> names = new ArrayList<>();
+        for (MapShot.Place x : s.map.places) names.add(x.name);
+        names.addAll(s.map.pending);
+        pf.setText(TextUtils.join(ar ? "، " : ", ", names));
+        cv.addView(pf);
+        if (!s.map.route.isEmpty()) {
+            TextView rm = label("Remove the moving line", 13, RED);
+            rm.setPadding(0, dp(8), 0, 0);
+            rm.setOnClickListener(v -> { collect(); s.map.route.clear(); showReview(); });
+            cv.addView(rm);
+        }
+        return new EditText[]{sl, cf, pf};
+    }
+
+    private List<String> countryNames(MapShot m, boolean ar) {
+        List<String> out = new ArrayList<>();
+        try {
+            java.util.Map<String, MapGeo.Country> all = MapGeo.all(this);
+            for (String k : m.countries) if (all.containsKey(k)) out.add(all.get(k).name(ar));
+        } catch (Exception ignored) { }
+        return out;
+    }
+
+    /** Reads the map fields of one scene. A name that isn't a country is looked up as a place. */
+    private void collectMap(MapShot m, EditText[] f, boolean ar) {
+        m.statLabel = f[2].getText().toString().trim();
+        List<String> cs = new ArrayList<>(), more = new ArrayList<>();
+        List<String> had = countryNames(m, ar), old = new ArrayList<>();
+        try { for (String k : m.countries) if (MapGeo.all(this).containsKey(k)) old.add(k); } catch (Exception ignored) { }
+        for (String n : f[3].getText().toString().split("[,،\\n]+")) {
+            n = n.trim();
+            if (n.isEmpty()) continue;
+            int at = had.indexOf(n);   // unchanged names keep their exact country
+            String k = at >= 0 && at < old.size() ? old.get(at) : MapGeo.find(this, n);
+            if (k.isEmpty()) more.add(n); else if (!cs.contains(k)) cs.add(k);
+        }
+        m.countries = cs;
+        List<MapShot.Place> keep = new ArrayList<>();
+        List<String> pend = new ArrayList<>();
+        List<MapShot.Place> pool = new ArrayList<>(m.places);
+        List<String> typed = new ArrayList<>(Arrays.asList(f[4].getText().toString().split("[,،\\n]+")));
+        typed.addAll(more);
+        for (String n : typed) {
+            n = n.trim();
+            MapShot.Place found = null;
+            for (MapShot.Place x : pool) if (x.name.equals(n)) { found = x; break; }
+            if (found != null) { keep.add(found); pool.remove(found); }
+            else if (!n.isEmpty() && !pend.contains(n) && keep.size() + pend.size() < 5) pend.add(n);
+        }
+        m.places = keep;
+        m.pending = pend;
+    }
+
+    /** Draws the scenes' real frames one after the other; only what changed is drawn again. */
+    private void loadMapPreviews(Project p) {
+        final int run = ++mapRun;
+        final List<ImageView> views = new ArrayList<>(mapViews);
+        mapEx.submit(() -> {
+            try {
+                if (run != mapRun) return;
+                List<String> lost = new ArrayList<>();
+                boolean any = false;
+                for (Project.Scene s : p.scenes) any |= !s.map.pending.isEmpty();
+                if (any) lost = MapShot.resolve(p);
+                if (!lost.isEmpty()) {
+                    String msg = "Not found: " + TextUtils.join(", ", lost) + ". Try another spelling.";
+                    ui.post(() -> toast(msg));
+                }
+                Project q = Project.fromJson(new JSONObject(p.toJson().toString()));   // the screen may change p meanwhile
+                List<Integer> todo = new ArrayList<>();
+                List<String> keys = new ArrayList<>();
+                for (int i = 0; i < q.scenes.size() && i < views.size(); i++) {
+                    // the frame depends on this scene, the one before it (camera, colours) and the video's look
+                    StringBuilder k = new StringBuilder(q.mapSeed + "|" + q.label + "|" + q.lang + "|" + Prefs.s(this, Prefs.HANDLE) + "|" + i);
+                    for (Project.Scene s : q.scenes) k.append('|').append(s.map.countries);
+                    k.append(q.scenes.get(i).text).append(q.scenes.get(i).big).append(q.scenes.get(i).map.toJson());
+                    String key = Util.sha1(k.toString());
+                    keys.add(key);
+                    Bitmap have;
+                    synchronized (mapShots) { have = mapShots.get(key); }
+                    if (have == null) todo.add(i);
+                    else { final int at = i; ui.post(() -> { if (run == mapRun) views.get(at).setImageBitmap(have); }); }
+                }
+                if (todo.isEmpty()) return;
+                MapStage.previews(this, q, todo, 540, (i, b) -> {
+                    synchronized (mapShots) {
+                        mapShots.put(keys.get(i), b);
+                        while (mapShots.size() > 24) mapShots.remove(mapShots.keySet().iterator().next());
+                    }
+                    ui.post(() -> { if (run == mapRun) views.get(i).setImageBitmap(b); });
+                    return run == mapRun;
+                });
+            } catch (Throwable e) {
+                ui.post(() -> { if (run == mapRun) toast("The map preview could not be drawn: " + e.getMessage()); });
+            }
+        });
     }
 
     /** Shows the photo chosen for a scene, with buttons to try the next one or use a drawn background instead. */
@@ -1521,6 +1686,7 @@ public class MainActivity extends Activity {
             if (!nt.equals(s.text)) s.voice = "";   // edited: the vowelled voice text no longer matches
             s.text = nt;
             s.big = sceneFields.get(i)[1].getText().toString().trim();
+            if (p.map && sceneFields.get(i).length > 4) collectMap(s.map, sceneFields.get(i), p.rtl());
         }
         List<Project.Scene> keep = new ArrayList<>();
         for (Project.Scene s : p.scenes) if (!s.text.isEmpty()) keep.add(s);
@@ -1539,6 +1705,7 @@ public class MainActivity extends Activity {
     }
 
     private void startGenerate() {
+        mapRun++;   // stop drawing previews: the video needs the memory
         screen = "progress";
         LinearLayout col = page("Making your Short", false);
         ImageView preview = new ImageView(this);
@@ -1633,7 +1800,7 @@ public class MainActivity extends Activity {
         col.addView(cap);
 
         if (project != null && project.checked && !project.scenes.isEmpty()) {
-            col.addView(btn(fromHistory ? "Make it again (new look)" : "Another look (free)", false, v -> startGenerate()));
+            col.addView(btn(fromHistory ? "Make it again (new look)" : "Another look (free)", false, v -> { project.mapSeed = System.currentTimeMillis(); startGenerate(); }));
             gap(col, 8);
             if (fromHistory) {
                 col.addView(btn("Edit the script and captions", false, v -> showReview()));

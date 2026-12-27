@@ -76,6 +76,7 @@ final class Ai {
                 + "photographed subject (a place, landmark, building, object, animal, artwork, a historical figure's portrait, a type of event). "
                 + "Never a living person. Use \"\" for abstract scenes, very recent news and sports matches, where free photos do not exist; "
                 + "give an image for about half of the scenes.\n");
+        if (p.map) mapRules(pr, ar);
         pr.append("\"title\": the YouTube Shorts title in the script language, at most 70 characters, accurate and not clickbait or misleading.\n");
         pr.append("\"description\": 2 or 3 short lines in the script language about what the video covers. No links.\n");
         pr.append("\"hashtags\": 3 to 5 relevant hashtags in the script language, without the # sign and without spaces (use _).\n");
@@ -148,10 +149,38 @@ final class Ai {
 
         boolean searched = p.verified;   // false already if search had to be skipped
         apply(p, j);
+        if (p.map) {
+            List<MapShot.Place> all = new ArrayList<>();
+            for (Project.Scene s : p.scenes) { all.addAll(s.map.places); all.addAll(s.map.route); }
+            try {
+                List<String> doubt = MapGeo.verify(all);
+                if (!doubt.isEmpty()) p.note = (p.note.isEmpty() ? "" : p.note + " ") + "Check these places on the map previews: " + String.join(", ", doubt) + ".";
+            } catch (Exception ignored) { }   // Wikipedia not reachable: the writer's own coordinates are used
+        }
         List<String> src = sources(cand);
         p.sources = src;
         if (src.isEmpty()) p.verified = false;
         if (!searched) p.verified = false;
+    }
+
+    /** What the script writer has to add for a map video: where the camera goes in each scene and what lights up. */
+    private static void mapRules(StringBuilder pr, boolean ar) {
+        pr.append("THIS IS A MAP VIDEO: every scene is shown on one satellite map of the world, with no photos. Tell the story through places: "
+                + "each scene must be about somewhere, and what the text says must be visible on the map at that moment. Vary the shots "
+                + "(wide, then close). Ignore \"image\" (use \"\"). Every scene object also has the key \"map\":\n");
+        pr.append("   \"map\": {\"zoom\", \"countries\", \"places\", \"route\", \"icon\", \"stat_label\"} where\n");
+        pr.append("   \"zoom\": one of world, continent, country, region (about 400 km across), city (about 50 km), close (about 10 km: a canal, an island, a port). "
+                + "region, city and close need at least one place;\n");
+        pr.append("   \"countries\": ISO 3166-1 alpha-3 codes of the countries this scene is about, coloured on the map; the main one first, usually 1 to 4, [] if none "
+                + "(for a historical state use today's countries that cover it, only if that is accurate);\n");
+        pr.append("   \"places\": 0 to 4 objects {\"name\": a short name in ").append(ar ? "Arabic" : "English")
+          .append(", \"wiki\": the exact title of its English Wikipedia article, \"lat\", \"lon\": exact decimal degrees} for cities, islands, straits, battle sites…;\n");
+        pr.append("   \"route\": [] or, only when something travels (a ship, an army, a trade route, a flight, a migration), the points it passes in order as "
+                + "{\"wiki\", \"lat\", \"lon\"}: 2 points for a flight; for a sea route 6 to 16 points that stay on the water and go around capes and through straits; for land follow the real way;\n");
+        pr.append("   \"icon\": what moves along the route: \"ship\", \"plane\", \"car\" or \"\";\n");
+        pr.append("   \"stat_label\": if \"big\" is a number, 2 to 5 words in ").append(ar ? "Arabic" : "English")
+          .append(" saying what it measures (written under it), otherwise \"\".\n");
+        pr.append("   For map videos \"big\" should be a real number with its unit in about half of the scenes (e.g. \"").append(ar ? "193 كم" : "193 km").append("\"), using digits 0-9.\n");
     }
 
     // ------------------------------------------------------------------ ideas
@@ -225,6 +254,8 @@ final class Ai {
         pr.append("Return exactly 3 ideas: 2 current ones (\"hot\": true) and 1 evergreen one (\"hot\": false), as varied as possible.\n");
         if (!type.equals("auto") && !type.isEmpty())
             pr.append("Every idea must be of the type \"").append(type).append("\".\n");
+        if (Prefs.s(c, Prefs.STYLE).equals("map"))
+            pr.append("The videos are told on a world map, so every idea must be a story about places: geography, borders, routes, islands, straits, cities, rivers, or an event that moves across the map.\n");
         pr.append("Rules: each idea is one specific event or story that can be explained accurately in about 40 seconds and is confirmed by "
                 + "reliable sources. No rumours or unconfirmed claims. Avoid graphic violence, sexual content, hate, and hot partisan politics "
                 + "(advertisers limit ads there); sober news, history, sport, science and culture are fine. Do not repeat or closely rephrase "
@@ -489,7 +520,8 @@ final class Ai {
             if (big.length() > 22) big = "";
             Project.Scene ns = new Project.Scene(text, voice, big);
             String iq = clean(s.optString("image", ""));
-            ns.imageQuery = iq.length() > 60 ? "" : iq;
+            ns.imageQuery = p.map || iq.length() > 60 ? "" : iq;
+            if (p.map) ns.map = MapShot.fromJson(s.optJSONObject("map"));
             p.scenes.add(ns);
         }
         if (p.scenes.size() < 2) throw new IllegalStateException("The script came back too short. Try again.");

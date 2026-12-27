@@ -119,6 +119,8 @@ final class Renderer {
     /** 0 = the whole frame, 1 = only the background, 2 = only the words (for the place-things screen). */
     int part = 0;
     private app.studio.Layout.Compositor comp;
+    /** Map videos: the map and its words replace the scene backgrounds and captions. */
+    MapStage map;
 
     void draw(Canvas c, double t) {
         if (part != 2) {
@@ -126,6 +128,13 @@ final class Renderer {
             comp.draw(c, lay, cc -> drawBgPart(cc, t));
         }
         if (part == 1) return;
+        if (map != null) {
+            c.save();
+            app.studio.Layout.applyText(c, lay, W / 1080f);
+            map.drawWords(c, t);
+            c.restore();
+            return;
+        }
         int n = look.scenes.size();
         int idx = Math.min(n - 1, tl.sceneAt(t + 0.2));
         c.save();
@@ -135,6 +144,7 @@ final class Renderer {
     }
 
     private void drawBgPart(Canvas c, double t) {
+        if (map != null) { map.draw(c, t); return; }
         int n = look.scenes.size();
         int idx = Math.min(n - 1, tl.sceneAt(t + 0.2));
         Timeline.Seg cur = tl.segs.get(idx);

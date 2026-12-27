@@ -15,6 +15,7 @@ final class Project {
         String imageQuery = "";                 // what to search for as a free-licence photo ("" = none)
         List<Cand> cands = new ArrayList<>();   // photo candidates found for this scene
         int pick = -1;                          // chosen candidate, -1 = no photo (a drawn background is used)
+        MapShot map = new MapShot();            // map videos: what the map shows during this scene
         Cand chosen() { return pick >= 0 && pick < cands.size() ? cands.get(pick) : null; }
         Scene() {}
         Scene(String t, String v, String b) {
@@ -33,6 +34,10 @@ final class Project {
     List<String> credits = new ArrayList<>();   // photo credits of the last render, added to the description
 
     String topic = "", lang = "ar", type = "auto", length = "normal";
+    boolean map;                 // a map video: satellite map, flying camera, countries that light up
+    long mapSeed;                // colours and lettering of the map video; "Another look" changes it
+    private static final String[] MAP_FONTS = {"a:Cairo.ttf:900", "a:Almarai-Bold.ttf", "a:Tajawal-Bold.ttf", "a:Changa.ttf:800"};
+    String mapFont() { return fontSpec.isEmpty() ? MAP_FONTS[(int) (Math.abs(mapSeed / 7) % MAP_FONTS.length)] : fontSpec; }
     String label = "", title = "", description = "";
     int layout = 0;              // quote videos: 0 = big centred quote, 1 = smaller quote at the top
     boolean silent = true;      // quote videos: no spoken voice, just text and music
@@ -152,13 +157,14 @@ final class Project {
                 JSONArray cd = new JSONArray();
                 for (Cand c : s.cands) cd.put(new JSONObject().put("u", c.url).put("t", c.thumb).put("c", c.credit));
                 sc.put(new JSONObject().put("t", s.text).put("v", s.voice).put("b", s.big)
-                        .put("q", s.imageQuery).put("k", s.pick).put("cd", cd));
+                        .put("q", s.imageQuery).put("k", s.pick).put("cd", cd)
+                        .put("m", map ? s.map.toJson() : null));
             }
             j.put("topic", topic).put("lang", lang).put("type", type).put("length", length)
              .put("label", label).put("title", title).put("description", description)
              .put("scenes", sc).put("tags", new JSONArray(tags)).put("sources", new JSONArray(sources))
              .put("adSafe", adSafe).put("adIssue", adIssue).put("sensitive", sensitive)
-             .put("verified", verified).put("note", note).put("src", source).put("mu", musicId);
+             .put("verified", verified).put("note", note).put("src", source).put("mu", musicId).put("map", map).put("ms", mapSeed);
             return j;
         } catch (Exception e) {
             return new JSONObject();
@@ -181,6 +187,7 @@ final class Project {
             Scene sc1 = new Scene(s.optString("t"), s.optString("v"), s.optString("b"));
             sc1.imageQuery = s.optString("q", "");
             sc1.pick = s.optInt("k", -1);
+            sc1.map = MapShot.fromJson(s.optJSONObject("m"));
             JSONArray cd = s.optJSONArray("cd");
             if (cd != null) for (int k = 0; k < cd.length(); k++) {
                 JSONObject o = cd.optJSONObject(k);
@@ -204,6 +211,8 @@ final class Project {
         p.note = j.optString("note", "");
         p.source = j.optString("src", "");
         p.musicId = j.optString("mu", "");
+        p.map = j.optBoolean("map", false);
+        p.mapSeed = j.optLong("ms", 0);
         p.checked = true;
         return p;
     }

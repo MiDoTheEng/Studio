@@ -61,10 +61,12 @@ final class Generator {
     private Result run0() throws Exception {
         int n = pr.scenes.size();
 
+        if (pr.map) { status("Finding the places…", 0.01f); MapShot.resolve(pr); }
+
         // ---- 0. photos (free-licence ones the person kept in the review)
         String[] photoPaths = new String[n];
         pr.credits = new ArrayList<>();
-        if (Prefs.s(c, Prefs.PHOTOS).equals("1") || pr.type.equals("quote")) {
+        if (!pr.map && (Prefs.s(c, Prefs.PHOTOS).equals("1") || pr.type.equals("quote"))) {
             for (int i = 0; i < n; i++) {
                 checkCancel();
                 Project.Cand cd = pr.scenes.get(i).chosen();
@@ -104,9 +106,7 @@ final class Generator {
             checkCancel();
             status("Recording the voice… " + (i + 1) + " of " + n, 0.02f + 0.3f * i / n);
             if (pr.silent) {
-                int words = pr.scenes.get(i).text.trim().split("\\s+").length;
-                double secs = pr.type.equals("quote") ? Math.max(7, Math.min(20, 4.5 + words * 0.4))
-                        : Math.max(3.2, Math.min(14, 1.4 + words * 0.36));   // time to read the scene   // enough time to read it
+                double secs = pr.map ? 0.1 : readTime(pr, i);   // map videos have their own timing, below
                 clips.add(new float[(int) (secs * AudioTools.SR)]);
             } else clips.add(clip(Tts.speak(c, pr.scenes.get(i).spoken(), pr.lang)));
         }
@@ -144,11 +144,24 @@ final class Generator {
             t = s.end;
             if (i + 1 < n) t += 0.28 + r.nextDouble() * 0.14;
         }
+        if (pr.map) { tl = plan(pr); t = tl.total - 0.9; }
         double total = t + (quote ? 2.4 : 0.9);
         if (quote) total = Math.max(total, 10);
         if (total > MAX_SECONDS)
             throw new Exception("This would be " + (int) total + " seconds — too long for a Short. Remove some scenes.");
         tl.finish(total);
+
+        // ---- 2b. the map: satellite pictures for every stop of the camera
+        MapStage stage = null;
+        if (pr.map) {
+            stage = new MapStage(c, pr, tl, pr.mapFont(), Prefs.s(c, Prefs.HANDLE));
+            int missing = stage.prepare((d, all) -> {
+                if (!cancelled) status("Getting the satellite map… " + (d + 1) + " of " + all, 0.05f + 0.28f * d / all);
+                else Thread.currentThread().interrupt();
+            });
+            if (missing > 0) status("Some satellite pictures didn't load — using the built-in map there.", 0.33f);
+            pr.credits.addAll(stage.credits());
+        }
 
         // ---- 3. audio mix
         checkCancel();
@@ -202,10 +215,11 @@ final class Generator {
         File out = new File(c.getCacheDir(), "render.mp4");
         if (out.exists()) out.delete();
         Renderer rd = new Renderer(c, look, tl, pr, Prefs.s(c, Prefs.HANDLE));
+        rd.map = stage;
         // you place the words and the picture (Studio's place-things screen), then it renders
         status("رتّب أماكن الكلام والصورة…", 0.62f);
         final double tShow = Math.min(4.0, tl.total * 0.3);
-        rd.lay = app.studio.LayoutEditor.forVideo(c, "reel", Renderer.W, Renderer.H, (part, cv) -> {
+        rd.lay = app.studio.LayoutEditor.forVideo(c, pr.map ? "reelmap" : "reel", Renderer.W, Renderer.H, (part, cv) -> {
             rd.lay = null;
             rd.part = part;
             rd.draw(cv, tShow);
@@ -232,6 +246,7 @@ final class Generator {
         } finally {
             if (!ok) ve.release();
             frame.recycle();
+            if (stage != null) stage.release();
         }
 
         // ---- 5. save
@@ -248,6 +263,40 @@ final class Generator {
         addHistory(c, pr, res);
         status("Done", 1f);
         return res;
+    }
+
+    /** Seconds a silent scene stays on screen: enough time to read it. */
+    private static double readTime(Project pr, int i) {
+        int words = pr.scenes.get(i).text.trim().split("\\s+").length;
+        if (pr.type.equals("quote")) return Math.max(7, Math.min(20, 4.5 + words * 0.4));
+        return Math.max(3.2, Math.min(14, 1.4 + words * 0.36));
+    }
+
+    /** Timing of a map video (no randomness, so the review screen's previews match the video). */
+    static Timeline plan(Project pr) {
+        Timeline tl = new Timeline();
+        double t = 0.12;
+        for (int i = 0; i < pr.scenes.size(); i++) {
+            Timeline.Seg s = new Timeline.Seg();
+            s.index = i;
+            s.start = t;
+            s.end = t + readTime(pr, i);
+            List<String> ph = Phrases.split(pr.scenes.get(i).text);
+            double sum = 0, at = 0;
+            for (String x : ph) sum += Math.max(4, x.length());
+            for (String x : ph) {
+                Timeline.Phrase p = new Timeline.Phrase();
+                p.text = x;
+                p.start = s.start + (s.end - s.start) * at / sum;
+                at += Math.max(4, x.length());
+                p.end = s.start + (s.end - s.start) * at / sum;
+                s.phrases.add(p);
+            }
+            tl.segs.add(s);
+            t = s.end + (i + 1 < pr.scenes.size() ? 0.34 : 0);
+        }
+        tl.finish(t + 0.9);
+        return tl;
     }
 
     /** Caption phrases for one scene, each timed to the real voice (snapped to the natural pauses). */
