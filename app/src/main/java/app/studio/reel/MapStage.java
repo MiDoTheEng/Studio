@@ -139,6 +139,10 @@ final class MapStage {
         for (MapShot.Place p : s.places) { double x = MapGeo.wx(p.lon), y = MapGeo.wy(p.lat); b = grow(b, x, y, x, y); }
         if (!near || s.places.isEmpty())
             for (MapShot.Place p : s.route) { double x = MapGeo.wx(p.lon), y = MapGeo.wy(p.lat); b = grow(b, x, y, x, y); }
+        for (MapShot.Army a : s.armies) {   // every force and where it's going stays in the picture
+            b = grow(b, MapGeo.wx(a.lon), MapGeo.wy(a.lat), MapGeo.wx(a.lon), MapGeo.wy(a.lat));
+            b = grow(b, MapGeo.wx(a.toLon), MapGeo.wy(a.toLat), MapGeo.wx(a.toLon), MapGeo.wy(a.toLat));
+        }
         if (b == null) {   // nothing to show in this scene: stay where we are, a little wider
             if (prev != null) return clamp(new Cam(prev.x, prev.y, prev.w * 1.15));
             return clamp(new Cam(MapGeo.wx(25), MapGeo.wy(18), MAX_W));
@@ -154,7 +158,7 @@ final class MapStage {
             case "close": min = MapGeo.km(11, cy); break;
             default: min = MapGeo.km(s.countries.isEmpty() ? 1100 : 380, cy); fit *= 1.12;
         }
-        if (near && s.places.isEmpty() && s.route.isEmpty()) {   // "closer" on a country with no place in it: its middle
+        if (near && s.places.isEmpty() && s.route.isEmpty() && s.armies.isEmpty()) {   // "closer" on a country with no place in it: its middle
             fit = 0;
             MapGeo.Country g = s.countries.isEmpty() ? null : geo.get(s.countries.get(0));
             if (g != null) { cx = g.lx; cy = g.ly; }
@@ -371,6 +375,11 @@ final class MapStage {
 
     private double left, top, scale;   // the camera of the frame being drawn: world → pixels
 
+    /** Screen position of a map point, on the copy of the world nearest the camera. */
+    float sx(double lon) { double wx = MapGeo.wx(lon); return px(wx + Math.rint(left + W / scale / 2 - wx)); }
+    float sy(double lat) { return py(MapGeo.wy(lat)); }
+    void caption(Canvas cv, String s, float x, float y, float a) { if (!s.isEmpty()) words(cv, s, x, y, 34, 0xFFFFFFFF, a); }
+
     private float px(double wx) { return (float) ((wx - left) * scale); }
     private float py(double wy) { return (float) ((wy - top) * scale); }
 
@@ -505,6 +514,11 @@ final class MapStage {
         double s = tl.segs.get(i).sceneStart, fl = flight(i);
         double len = tl.segs.get(i).sceneEnd - s;
         if (p.line != null) line(cv, p, Util.ease((t - s - fl * 0.7) / Math.max(1.2, Math.min(4.2, (len - fl) * 0.75))), a);
+        if (!p.shot.armies.isEmpty()) {
+            double march = Util.ease((t - s - fl * 0.75) / Math.max(1.4, (len - fl) * 0.85));
+            float in = Util.ease((t - s - fl * 0.55) / 0.45);
+            for (int j = 0; j < p.shot.armies.size(); j++) Armies.draw(this, cv, p.shot.armies.get(j), march, in * a, t, j);
+        }
         int k = 0;
         for (Name n : p.names) label(cv, n, Util.ease((t - s - fl * 0.8 - 0.16 * k++) / 0.4), a, false, t);
         k = 0;

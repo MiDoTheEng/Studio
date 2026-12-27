@@ -168,7 +168,7 @@ final class Ai {
         pr.append("THIS IS A MAP VIDEO: every scene is shown on one satellite map of the world, with no photos. Tell the story through places: "
                 + "each scene must be about somewhere, and what the text says must be visible on the map at that moment. Vary the shots "
                 + "(wide, then close). Ignore \"image\" (use \"\"). Every scene object also has the key \"map\":\n");
-        pr.append("   \"map\": {\"zoom\", \"countries\", \"places\", \"route\", \"icon\", \"stat_label\"} where\n");
+        pr.append("   \"map\": {\"zoom\", \"countries\", \"places\", \"route\", \"icon\", \"stat_label\", \"armies\"} where\n");
         pr.append("   \"zoom\": one of world, continent, country, region (about 400 km across), city (about 50 km), close (about 10 km: a canal, an island, a port). "
                 + "region, city and close need at least one place;\n");
         pr.append("   \"countries\": ISO 3166-1 alpha-3 codes of the countries this scene is about, coloured on the map; the main one first, usually 1 to 4, [] if none "
@@ -178,6 +178,13 @@ final class Ai {
         pr.append("   \"route\": [] or, only when something travels (a ship, an army, a trade route, a flight, a migration), the points it passes in order as "
                 + "{\"wiki\", \"lat\", \"lon\"}: 2 points for a flight; for a sea route 6 to 16 points that stay on the water and go around capes and through straits; for land follow the real way;\n");
         pr.append("   \"icon\": what moves along the route: \"ship\", \"plane\", \"car\" or \"\";\n");
+        pr.append("   \"armies\": [] unless the scene is about a war, battle, siege, invasion or conquest; then 1 to 4 forces shown as little figures "
+                + "on the map: {\"kind\", \"side\", \"label\", \"from\": {\"lat\", \"lon\"}, \"to\": {\"lat\", \"lon\"}} where kind fits the ERA: "
+                + "before about 1850 use \"soldiers\" (spears and shields), \"archers\", \"cavalry\" (horses) or \"camels\"; after that use \"infantry\" (rifles), "
+                + "\"tanks\" (from about 1916), \"planes\" (from about 1914) or \"ships\" (navies, any era). side is 0 or 1 (the two sides, always the same "
+                + "number for the same side in every scene); label is 1 to 4 words in ").append(ar ? "Arabic" : "English")
+          .append(" naming the force; from is where it starts in this scene and to where it goes (the same point if it holds its ground); "
+                + "use real, accurate positions. Show the two sides facing each other when they meet;\n");
         pr.append("   \"stat_label\": if \"big\" is a number, 2 to 5 words in ").append(ar ? "Arabic" : "English")
           .append(" saying what it measures (written under it), otherwise \"\".\n");
         pr.append("   For map videos \"big\" should be a real number with its unit in about half of the scenes (e.g. \"").append(ar ? "193 كم" : "193 km").append("\"), using digits 0-9.\n");
