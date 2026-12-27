@@ -1,0 +1,5 @@
+V2 Signer: certificate DN: CN=Studio
+V2 Signer: certificate SHA-256 digest: 90e36784f26e2475cccb5efa11f6cace8fd47ce337ffc70b9a8b51113e028ba1
+V2 Signer: certificate SHA-1 digest: 3d559d91655b5d4207183d04c3d6f5d7405a41f8
+V2 Signer: certificate MD5 digest: 7963547838aa22c259621306cd848239
+41cf86ea335207e2fe7a48e519a85b0e9c4c47fae3f70d6c75f40c10f436ca83  out/Studio.apk
