@@ -7,6 +7,9 @@ Photos of the person who said the quote come first (Wikidata portrait, their Wik
 Five looks (card, photo + text, cinematic, classic paper, dark). The person who said the quote comes first in the photo search, and you can upload your own background photo.
 The live preview is the exact frame of the video. Videos have no sound, 1080p, and they're saved to Movies/Studio/Quotes.
 
+**Reel map videos**: choose *Map* on Reel's first screen. Gemini writes the story and says what the map shows; the app draws it: a satellite map that flies from place to place, countries that light up, routes with a ship, plane or car, places and numbers, in Arabic or English. Every scene has a real preview, and you can change its countries, places and zoom.
+Map sources (all allow videos that earn money): borders from Natural Earth (public domain), pictures from NASA Blue Marble and Sentinel-2 cloudless 2016 by EOX (CC BY 4.0, credited on screen and in the description).
+
 No video has sound, except Quran recitation in Bayt. Every section has its own Gemini key (first screen → مفاتيح API).
 
 APK: GitHub Actions → latest run → Studio-apk.

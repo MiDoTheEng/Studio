@@ -790,7 +790,7 @@ final class MapStage {
                 }
             }
             Paint.FontMetrics fm = p.getFontMetrics();
-            float gap = Math.min(1.1f, 1.3f * size / Math.max(1f, fm.bottom - fm.top));   // some Arabic fonts leave very wide gaps
+            float gap = Math.min(1.1f, (pr.rtl() ? 1.3f : 1.5f) * size / Math.max(1f, fm.bottom - fm.top));   // some Arabic fonts leave very wide gaps
             l[k] = StaticLayout.Builder.obtain(q, 0, q.length(), p, 880)
                     .setAlignment(Layout.Alignment.ALIGN_CENTER)
                     .setTextDirection(pr.rtl() ? TextDirectionHeuristics.FIRSTSTRONG_RTL : TextDirectionHeuristics.FIRSTSTRONG_LTR)
