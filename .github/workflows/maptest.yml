@@ -23,7 +23,7 @@ jobs:
           P
       - run: gradle testReleaseUnitTest --tests '*MapFramesTest*' --no-daemon > out/gradle.txt 2>&1 || true
       - run: |
-          for l in ar en; do ffmpeg -v error -y -i out/$l.mp4 -f s16le -ar 44100 -ac 1 -i out/$l-mix.raw -c:v copy -c:a aac -b:a 160k out/$l-sound.mp4; done; rm -f out/ar.mp4 out/en.mp4
+          for l in ar en; do ffmpeg -v error -y -i out/$l.mp4 -f s16le -ar 44100 -ac 1 -i out/$l-mix.raw -c:v copy -c:a aac -b:a 160k out/$l-sound.mp4 || true; done; rm -f out/ar.mp4 out/en.mp4
           tail -c 30000 out/gradle.txt > out/g.txt; rm out/gradle.txt
           cd out && git init -q && git checkout -q -b map-out && git add -A && git -c user.name=ci -c user.email=ci@x commit -qm out
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" map-out
