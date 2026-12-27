@@ -16,6 +16,8 @@ final class Project {
         List<Cand> cands = new ArrayList<>();   // photo candidates found for this scene
         int pick = -1;                          // chosen candidate, -1 = no photo (a drawn background is used)
         MapShot map = new MapShot();            // map videos: what the map shows during this scene
+        String rec = "";                        // map videos: the person's own recording of this scene
+        String recText = "";                    // the words it was recorded with
         Cand chosen() { return pick >= 0 && pick < cands.size() ? cands.get(pick) : null; }
         Scene() {}
         Scene(String t, String v, String b) {
@@ -36,6 +38,10 @@ final class Project {
     String topic = "", lang = "ar", type = "auto", length = "normal";
     boolean map;                 // a map video: satellite map, flying camera, countries that light up
     long mapSeed;                // colours and lettering of the map video; "Another look" changes it
+    String sound = "phone";      // map videos: "phone" = the phone's voice, "mine" = own recordings, "silent"
+    boolean fx = true;           // map videos with a voice: soft camera and number sounds
+    boolean soundOptional;       // auto mode: no phone voice installed → make it silent instead of failing
+    boolean voiced() { return map && !sound.equals("silent"); }
     private static final String[] MAP_FONTS = {"a:Cairo.ttf:900", "a:Almarai-Bold.ttf", "a:Tajawal-Bold.ttf", "a:Changa.ttf:800"};
     String mapFont() { return fontSpec.isEmpty() ? MAP_FONTS[(int) (Math.abs(mapSeed / 7) % MAP_FONTS.length)] : fontSpec; }
     String label = "", title = "", description = "";
@@ -158,13 +164,13 @@ final class Project {
                 for (Cand c : s.cands) cd.put(new JSONObject().put("u", c.url).put("t", c.thumb).put("c", c.credit));
                 sc.put(new JSONObject().put("t", s.text).put("v", s.voice).put("b", s.big)
                         .put("q", s.imageQuery).put("k", s.pick).put("cd", cd)
-                        .put("m", map ? s.map.toJson() : null));
+                        .put("m", map ? s.map.toJson() : null).put("rec", s.rec).put("rt", s.recText));
             }
             j.put("topic", topic).put("lang", lang).put("type", type).put("length", length)
              .put("label", label).put("title", title).put("description", description)
              .put("scenes", sc).put("tags", new JSONArray(tags)).put("sources", new JSONArray(sources))
              .put("adSafe", adSafe).put("adIssue", adIssue).put("sensitive", sensitive)
-             .put("verified", verified).put("note", note).put("src", source).put("mu", musicId).put("map", map).put("ms", mapSeed);
+             .put("verified", verified).put("note", note).put("src", source).put("mu", musicId).put("map", map).put("ms", mapSeed).put("snd", sound).put("fx", fx);
             return j;
         } catch (Exception e) {
             return new JSONObject();
@@ -188,6 +194,8 @@ final class Project {
             sc1.imageQuery = s.optString("q", "");
             sc1.pick = s.optInt("k", -1);
             sc1.map = MapShot.fromJson(s.optJSONObject("m"));
+            sc1.rec = s.optString("rec", "");
+            sc1.recText = s.optString("rt", "");
             JSONArray cd = s.optJSONArray("cd");
             if (cd != null) for (int k = 0; k < cd.length(); k++) {
                 JSONObject o = cd.optJSONObject(k);
@@ -212,6 +220,8 @@ final class Project {
         p.source = j.optString("src", "");
         p.musicId = j.optString("mu", "");
         p.map = j.optBoolean("map", false);
+        p.sound = j.optString("snd", "silent");   // videos made before there was sound stay silent
+        p.fx = j.optBoolean("fx", true);
         p.mapSeed = j.optLong("ms", 0);
         p.checked = true;
         return p;
