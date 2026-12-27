@@ -13,10 +13,17 @@ jobs:
         with: { gradle-version: '8.9' }
       - run: sudo apt-get install -y -q ffmpeg > /dev/null; mkdir -p out
       - run: |
-          curl -s -o out/world.jpg -w 'gibs %{http_code} %{size_download}\n' 'https://gibs.earthdata.nasa.gov/wms/epsg3857/best/wms.cgi?LAYERS=BlueMarble_ShadedRelief_Bathymetry&SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&STYLES=&FORMAT=image/jpeg&SRS=EPSG:3857&WIDTH=2560&HEIGHT=2560&BBOX=-20037508.34,-20037508.34,20037508.34,20037508.34' | tee out/net.txt
-          curl -s -o out/s2.jpg -w 'eox %{http_code} %{size_download}\n' 'https://tiles.maps.eox.at/wms?LAYERS=s2cloudless_3857&SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&STYLES=&FORMAT=image/jpeg&SRS=EPSG:3857&WIDTH=600&HEIGHT=1000&BBOX=3620000,3500000,3632000,3520000' | tee -a out/net.txt
+          pip install -q piper-tts pathvalidate
+          python -m piper.download_voices ar_JO-kareem-medium en_US-ryan-high
+          python - <<'P'
+          import json,subprocess
+          for l,v in (('ar','ar_JO-kareem-medium'),('en','en_US-ryan-high')):
+              for i,s in enumerate(json.load(open(f'app/src/test/{l}.json'))['scenes']):
+                  subprocess.run(['python','-m','piper','-m',v,'-f',f'out/v-{l}{i}.wav'],input=s['text'].encode(),check=True)
+          P
       - run: gradle testReleaseUnitTest --tests '*MapFramesTest*' --no-daemon > out/gradle.txt 2>&1 || true
       - run: |
+          for l in ar en; do ffmpeg -v error -y -i out/$l.mp4 -f s16le -ar 44100 -ac 1 -i out/$l-mix.raw -c:v copy -c:a aac -b:a 160k out/$l-sound.mp4; done; rm -f out/ar.mp4 out/en.mp4
           tail -c 30000 out/gradle.txt > out/g.txt; rm out/gradle.txt
           cd out && git init -q && git checkout -q -b map-out && git add -A && git -c user.name=ci -c user.email=ci@x commit -qm out
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" map-out
