@@ -308,13 +308,20 @@ final class Tts {
                     bits = bb.getShort(start + 14);
                 } else if (id.equals("data")) {
                     if (size <= 0 || start + size > d.length) size = d.length - start;
-                    if (bits != 16) throw new Exception("Unsupported audio format (" + bits + "-bit).");
-                    int frames = size / (2 * Math.max(1, channels));
+                    int chs = Math.max(1, channels), bps = Math.max(1, bits / 8);
+                    int frames = size / (bps * chs);
                     short[] out = new short[frames];
                     for (int i = 0; i < frames; i++) {
                         int sum = 0;
-                        for (int ch = 0; ch < channels; ch++) sum += bb.getShort(start + (i * channels + ch) * 2);
-                        out[i] = (short) (sum / Math.max(1, channels));
+                        for (int ch = 0; ch < chs; ch++) {
+                            int at = start + (i * chs + ch) * bps;
+                            if (bits == 16) sum += bb.getShort(at);
+                            else if (bits == 8) sum += ((d[at] & 0xFF) - 128) << 8;
+                            else if (bits == 32) sum += (int) Math.max(-32768, Math.min(32767, bb.getFloat(at) * 32767f));
+                            else if (bits == 24) sum += (bb.getShort(at + 1));
+                            else throw new Exception("Unsupported audio format (" + bits + "-bit).");
+                        }
+                        out[i] = (short) (sum / chs);
                     }
                     return new Pcm(out, rate);
                 }

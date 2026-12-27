@@ -97,6 +97,7 @@ final class Generator {
         pr.silent = true;   // Studio: no voice and no music in any video, except the voice of map videos
         boolean voiced = pr.voiced();
         final boolean mine = pr.sound.equals("mine");
+        String voiceEngine = "device";   // the phone's voice; if this phone/tablet has none for the language, Gemini's
 
         // ---- 1. voice (one clip per scene; cached)
         List<float[]> clips = new ArrayList<>();
@@ -117,9 +118,18 @@ final class Generator {
                     AudioTools.normalize(x);
                     clips.add(x);
                 } else try {
-                    clips.add(clip(Tts.speak(c, sc.spoken(), pr.lang, "device")));
+                    clips.add(clip(Tts.speak(c, sc.spoken(), pr.lang, voiceEngine)));
                 } catch (Exception e) {
-                    if (!pr.soundOptional) throw e;
+                    if (voiceEngine.equals("device") && !Prefs.s(c, Prefs.GEM_KEY).isEmpty()) {
+                        // no usable phone voice here (e.g. a Huawei tablet has no Arabic voice): read the WHOLE video
+                        // with Gemini's voice instead, so one voice reads it all
+                        voiceEngine = "gemini";
+                        status("صوت الجهاز مش متاح — بيسجّل بصوت Gemini…", 0.02f);
+                        clips.clear();
+                        i = -1;
+                        continue;
+                    }
+                    if (!pr.soundOptional) throw new Exception(phoneVoiceHelp(pr.lang, e));
                     voiced = false;   // auto mode on a phone without this voice
                     clips.clear();
                     i = -1;
@@ -466,5 +476,15 @@ final class Generator {
             if (e != null && e.optLong("t") >= start) ids.add(e.optString("id"));
         }
         return ids.size();
+    }
+
+    /** Why the phone voice didn't work, and what to do — in plain words. */
+    static String phoneVoiceHelp(String lang, Exception e) {
+        boolean ar = lang.equals("ar");
+        return "الجهاز ده مفيهوش صوت " + (ar ? "عربي" : "إنجليزي") + " يقرا الفيديو"
+                + " (تابلت هواوي مثلاً صوته الداخلي صيني وإنجليزي بس).\n\n"
+                + "الحلول: اختار «صوتي أنا» وسجّل بنفسك، أو «من غير صوت»، أو حط مفتاح Gemini لقسم Reel "
+                + "(الشاشة الرئيسية ← مفاتيح API) والتطبيق هيقرا بصوت Gemini لوحده لما صوت الجهاز مايبقاش موجود."
+                + "\n\n(" + (e.getMessage() == null ? e.toString() : e.getMessage()) + ")";
     }
 }
