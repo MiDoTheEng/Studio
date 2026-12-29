@@ -71,8 +71,10 @@ public final class Skin {
     /** Before a dark screen is built: system controls, dialogs and bars in the chosen colours. */
     public static void dress(Activity a) {
         a.getTheme().applyStyle(STYLE[now], true);
-        a.getWindow().setStatusBarColor(BG);
-        a.getWindow().setNavigationBarColor(BG);
+        // the light belongs to the window, so it also runs behind the status bar without a seam
+        a.getWindow().setBackgroundDrawable(page());
+        a.getWindow().setStatusBarColor(0);
+        a.getWindow().setNavigationBarColor(0);
     }
 
     public static int dialog() { return DIALOG[now]; }

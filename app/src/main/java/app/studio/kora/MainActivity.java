@@ -74,7 +74,6 @@ public class MainActivity extends Activity {
         head = app.studio.Ui.font(this, true);    // Studio: the same calm font in every section
         body = app.studio.Ui.font(this, false);
         root = new FrameLayout(this);
-        root.setBackground(Skin.page());
         root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         root.setOnApplyWindowInsetsListener((v, in) -> {
             v.setPadding(in.getSystemWindowInsetLeft(), in.getSystemWindowInsetTop(),

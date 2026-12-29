@@ -83,7 +83,6 @@ public class MainActivity extends Activity {
         arabic = Renderer.loadFont(this, "Amiri-Regular.ttf");
         if (arabic == null) arabic = Typeface.SERIF;
         root = new FrameLayout(this);
-        root.setBackground(Skin.page());
         root.setOnApplyWindowInsetsListener((v, in) -> {
             v.setPadding(in.getSystemWindowInsetLeft(), in.getSystemWindowInsetTop(),
                     in.getSystemWindowInsetRight(), in.getSystemWindowInsetBottom());
