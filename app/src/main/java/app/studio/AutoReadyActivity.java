@@ -23,7 +23,6 @@ public class AutoReadyActivity extends Activity {
         String title = i.getStringExtra("title"), desc = i.getStringExtra("desc"), name = i.getStringExtra("name");
 
         ScrollView sv = new ScrollView(this);
-        sv.setBackground(Skin.page());
         sv.setFillViewport(true);
         LinearLayout col = Ui.col(this);
         int p = Ui.dp(this, 18);

@@ -28,7 +28,6 @@ public class AutoActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         ScrollView sv = new ScrollView(this);
-        sv.setBackground(Skin.page());
         sv.setFillViewport(true);
         LinearLayout col = Ui.col(this);
         int p = Ui.dp(this, 18);
