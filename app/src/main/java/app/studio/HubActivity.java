@@ -105,7 +105,18 @@ public class HubActivity extends Activity {
         col.addView(auto, new LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT));
         Ui.margins(this, auto, 0, 12, 0, 0);
 
+        startSide(col);
         if (b == null) for (int k = 0; k < col.getChildCount(); k++) Skin.rise(col.getChildAt(k), k);
+    }
+
+    /** Every line starts from the right here, also names in English letters. */
+    private static void startSide(View v) {
+        if (v instanceof TextView) {
+            v.setTextDirection(View.TEXT_DIRECTION_RTL);
+            v.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        } else if (v instanceof ViewGroup) {
+            for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) startSide(((ViewGroup) v).getChildAt(i));
+        }
     }
 
     /** A round glass button on the glowing card. */
