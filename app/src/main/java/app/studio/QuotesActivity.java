@@ -96,7 +96,7 @@ public class QuotesActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         root = new FrameLayout(this);
-        root.setBackgroundColor(Ui.BG);
+        root.setBackground(Skin.page());
         root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         root.setOnApplyWindowInsetsListener((v, in) -> {
             v.setPadding(in.getSystemWindowInsetLeft(), in.getSystemWindowInsetTop(),
@@ -160,7 +160,7 @@ public class QuotesActivity extends Activity {
         back.setPadding(Ui.dp(this, 4), Ui.dp(this, 6), Ui.dp(this, 14), Ui.dp(this, 6));
         back.setOnClickListener(v -> onBackPressed());
         bar.addView(back);
-        bar.addView(Ui.text(this, title, 22, Ui.TXT, true), Ui.weight(1));
+        bar.addView(Ui.text(this, title, 28, Ui.TXT, true), Ui.weight(1));
         col.addView(bar);
         // the same top as every section: history, settings and the three steps
         int step = screen.equals("list") ? 1 : screen.equals("design") ? 2 : 0;
@@ -169,7 +169,7 @@ public class QuotesActivity extends Activity {
     }
 
     private TextView section(LinearLayout col, String s) {
-        TextView t = Ui.text(this, s, 14, Ui.GOLD, true);
+        TextView t = Ui.text(this, s, 16, Ui.GOLD, true);
         col.addView(t);
         Ui.margins(this, t, 2, 18, 2, 8);
         return t;
@@ -403,7 +403,7 @@ public class QuotesActivity extends Activity {
             c.addView(p);
             Ui.margins(this, p, 0, 8, 0, 0);
             Ui.card(this, c);
-            Ui.pressable(this, c, Ui.round(this, Ui.CARD, 18));
+            Ui.pressable(this, c, Skin.card(this, 24));
             c.setOnClickListener(v -> showDesign(q));
             results.addView(c);
             Ui.margins(this, c, 0, 10, 0, 0);
@@ -457,7 +457,7 @@ public class QuotesActivity extends Activity {
         px.setText(StockVideo.key(this));
         px.setTextDirection(View.TEXT_DIRECTION_LTR);
         box.addView(px);
-        AlertDialog d = new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+        AlertDialog d = new AlertDialog.Builder(this, Skin.dialog())
                 .setTitle("إعدادات الاقتباسات")
                 .setView(box)
                 .setPositiveButton("حفظ", (x, y) -> {
@@ -471,7 +471,6 @@ public class QuotesActivity extends Activity {
                 .setNegativeButton("إلغاء", null)
                 .create();
         d.show();
-        d.getWindow().setBackgroundDrawable(Ui.round(this, Ui.CARD, 20));
     }
 
     /** The videos made in this section, on their own screen. */
@@ -496,7 +495,7 @@ public class QuotesActivity extends Activity {
             r.addView(t);
             r.addView(Ui.text(this, q.person + "  ·  " + Ui.ago(o.optLong("time")).replace("آخر فيديو: ", ""), 12, Ui.MUTE, false));
             r.setPadding(Ui.dp(this, 14), Ui.dp(this, 10), Ui.dp(this, 14), Ui.dp(this, 10));
-            Ui.pressable(this, r, Ui.round(this, Ui.CARD, 14));
+            Ui.pressable(this, r, Skin.card(this, 20));
             String uri = o.optString("u"), title = o.optString("title"), desc = o.optString("desc");
             r.setOnClickListener(v -> done(Uri.parse(uri), title, desc));
             r.setOnLongClickListener(v -> { showDesign(q); return true; });
@@ -1133,7 +1132,7 @@ public class QuotesActivity extends Activity {
         up.setOnClickListener(v -> pickImage());
         photoStrip.addView(up, tileLp(sz, h));
         // none
-        TextView none = Ui.text(this, "بدون\nصورة", 12, photoPick == -2 ? 0xFF16110A : Ui.MUTE, true);
+        TextView none = Ui.text(this, "بدون\nصورة", 12, photoPick == -2 ? Ui.ON : Ui.MUTE, true);
         none.setGravity(Gravity.CENTER);
         Ui.pressable(this, none, photoPick == -2 ? Ui.round(this, Ui.GOLD, 12) : Ui.roundStroke(this, Ui.CARD2, Ui.LINE, 12));
         none.setOnClickListener(v -> {
@@ -1162,7 +1161,7 @@ public class QuotesActivity extends Activity {
                 f.addView(ring, new FrameLayout.LayoutParams(-1, -1));
             }
             if (p.person) {
-                TextView tag = Ui.text(this, "قائله", 9, 0xFF16110A, true);
+                TextView tag = Ui.text(this, "قائله", 9, Ui.ON, true);
                 tag.setPadding(Ui.dp(this, 6), 0, Ui.dp(this, 6), 0);
                 tag.setBackground(Ui.round(this, Ui.GOLD, 6));
                 FrameLayout.LayoutParams tl = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
@@ -1445,11 +1444,10 @@ public class QuotesActivity extends Activity {
         Fonts.follow(box);
         ScrollView sv = new ScrollView(this);
         sv.addView(box);
-        AlertDialog d = new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+        AlertDialog d = new AlertDialog.Builder(this, Skin.dialog())
                 .setView(sv).setPositiveButton("تمام", null).create();
         d.setOnDismissListener(x0 -> shot.recycle());
         d.show();
-        d.getWindow().setBackgroundDrawable(Ui.round(this, Ui.CARD, 20));
     }
 
     private void make() {
@@ -1469,12 +1467,11 @@ public class QuotesActivity extends Activity {
         bar.setProgressTintList(android.content.res.ColorStateList.valueOf(Ui.GOLD));
         box.addView(bar);
         Ui.margins(this, bar, 0, 14, 0, 6);
-        AlertDialog d = new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+        AlertDialog d = new AlertDialog.Builder(this, Skin.dialog())
                 .setView(box).setCancelable(false).create();
         final Future<?>[] job = new Future<?>[1];
         d.setButton(AlertDialog.BUTTON_NEGATIVE, "إلغاء", (x, y) -> { if (job[0] != null) job[0].cancel(true); });
         d.show();
-        d.getWindow().setBackgroundDrawable(Ui.round(this, Ui.CARD, 20));
         long t0 = System.currentTimeMillis();
         job[0] = work.submit(() -> {
             try {
@@ -1529,13 +1526,12 @@ public class QuotesActivity extends Activity {
         box.addView(pic);
         Ui.margins(this, pic, 0, 0, 0, 4);
 
-        AlertDialog d = new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+        AlertDialog d = new AlertDialog.Builder(this, Skin.dialog())
                 .setView(box)
                 .setPositiveButton("مشاركة", (x, y) -> share(u, title, desc))
                 .setNegativeButton("تمام", null)
                 .create();
         d.show();
-        d.getWindow().setBackgroundDrawable(Ui.round(this, Ui.CARD, 20));
     }
 
     private void copy(String s, String msg) {

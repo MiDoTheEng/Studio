@@ -5,7 +5,6 @@ import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.RippleDrawable;
 import android.text.InputType;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -19,8 +18,15 @@ import android.widget.TextView;
 
 /** Small, shared building blocks so every screen of every section looks the same. */
 public final class Ui {
-    static final int BG = 0xFF0B0B0F, CARD = 0xFF16161D, CARD2 = 0xFF1E1E27, LINE = 0xFF2A2A35,
-            GOLD = 0xFFE8B86D, TXT = 0xFFF2EEE6, MUTE = 0xFF8E8A99, RED = 0xFFFF6B6B, GREEN = 0xFF7FD99A;
+    static int BG, CARD, CARD2, LINE, GOLD, MUTE;
+    static final int TXT = Skin.TXT, RED = Skin.RED, GREEN = Skin.GREEN, ON = Skin.ON;
+    /** The gold drawn inside the videos: always the same, whatever colours the screens have. */
+    static final int VIDEO_GOLD = 0xFFE8B86D;
+
+    static { colours(); }
+
+    /** Takes the chosen palette (GOLD is its accent). */
+    static void colours() { BG = Skin.BG; CARD = Skin.CARD; CARD2 = Skin.FIELD; LINE = Skin.LINE; GOLD = Skin.ACC; MUTE = Skin.MUTE; }
 
     private static Typeface reg, bold;
 
@@ -56,9 +62,8 @@ public final class Ui {
         return g;
     }
 
-    static View pressable(Context c, View v, GradientDrawable bg) {
-        v.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), bg, null));
-        v.setClickable(true);
+    static View pressable(Context c, View v, android.graphics.drawable.Drawable bg) {
+        Skin.press(v, bg);
         return v;
     }
 
@@ -101,20 +106,20 @@ public final class Ui {
 
     /** Big gold button (primary) or a quiet outlined one. */
     static TextView button(Context c, String s, boolean primary, View.OnClickListener on) {
-        TextView t = text(c, s, 15, primary ? 0xFF16110A : TXT, true);
+        TextView t = text(c, s, 15, primary ? ON : TXT, true);
         t.setGravity(Gravity.CENTER);
-        t.setPadding(dp(c, 16), dp(c, 12), dp(c, 16), dp(c, 12));
-        pressable(c, t, primary ? round(c, GOLD, 14) : roundStroke(c, CARD, LINE, 14));
+        t.setPadding(dp(c, 18), dp(c, 14), dp(c, 18), dp(c, 14));
+        pressable(c, t, primary ? Skin.main(c, 20) : Skin.quiet(c, 20));
         t.setOnClickListener(on);
         return t;
     }
 
     /** A pill that can be on or off. */
     static TextView chip(Context c, String s, boolean on, View.OnClickListener l) {
-        TextView t = text(c, s, 13, on ? 0xFF16110A : TXT, on);
+        TextView t = text(c, s, 13, on ? ON : TXT, on);
         t.setGravity(Gravity.CENTER);
-        t.setPadding(dp(c, 14), dp(c, 7), dp(c, 14), dp(c, 7));
-        pressable(c, t, on ? round(c, GOLD, 50) : roundStroke(c, CARD, LINE, 50));
+        t.setPadding(dp(c, 16), dp(c, 9), dp(c, 16), dp(c, 9));
+        pressable(c, t, on ? Skin.main(c, 50) : Skin.quiet(c, 50));
         t.setOnClickListener(l);
         LinearLayout.LayoutParams p = lp(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         p.setMarginEnd(dp(c, 8));
@@ -123,9 +128,9 @@ public final class Ui {
     }
 
     static void setChip(Context c, TextView t, boolean on) {
-        t.setTextColor(on ? 0xFF16110A : TXT);
+        t.setTextColor(on ? ON : TXT);
         t.setTypeface(font(c, on));
-        pressable(c, t, on ? round(c, GOLD, 50) : roundStroke(c, CARD, LINE, 50));
+        pressable(c, t, on ? Skin.main(c, 50) : Skin.quiet(c, 50));
     }
 
     /** Horizontal scrolling strip of chips. */
@@ -143,7 +148,7 @@ public final class Ui {
         e.setTextColor(TXT);
         e.setTextSize(15);
         e.setTypeface(font(c, false));
-        e.setBackground(roundStroke(c, CARD2, LINE, 12));
+        e.setBackground(Skin.field(c, 18));
         e.setPadding(dp(c, 14), dp(c, 10), dp(c, 14), dp(c, 10));
         if (lines > 1) {
             e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
@@ -181,7 +186,7 @@ public final class Ui {
 
     static View card(Context c, View inner) {
         inner.setPadding(dp(c, 16), dp(c, 14), dp(c, 16), dp(c, 16));
-        inner.setBackground(round(c, CARD, 18));
+        inner.setBackground(Skin.card(c, 26));
         return inner;
     }
 

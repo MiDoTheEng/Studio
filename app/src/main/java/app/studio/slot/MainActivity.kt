@@ -1,6 +1,7 @@
 package app.studio.slot
 
 import android.Manifest
+import app.studio.Skin
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -51,11 +52,11 @@ import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
 
-private val Ink = Color(0xFFB3261E)
-private val Paper = Color(0xFFF7F4F0)
+private val Ink get() = Color(Skin.INK)
+private val Paper get() = Color(Skin.PAPER)
 private val CardBg = Color(0xFFFFFFFF)
-private val Muted = Color(0xFF6E6A66)
-private val Track = Color(0xFFE8E2DC)
+private val Muted = Color(0xFF6A6672)
+private val Track = Color(0xFFEAE8ED)
 private val Good = Color(0xFF15803D)
 
 private val timeFmt = DateTimeFormatter.ofPattern("h:mm a", Locale.US)
@@ -63,14 +64,16 @@ private val timeFmt = DateTimeFormatter.ofPattern("h:mm a", Locale.US)
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        // always a light screen, so the bar icons stay dark even when the phone is in dark mode
+        val bars = androidx.activity.SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+        enableEdgeToEdge(bars, bars)
         Store.load(this)
         Reminders.reschedule(this)
         setContent {
             MaterialTheme(
                 colorScheme = lightColorScheme(
                     primary = Ink, onPrimary = Color.White, background = Paper, surface = Paper,
-                    secondaryContainer = Color(0xFFF6DAD7), onSecondaryContainer = Ink,
+                    secondaryContainer = Color(Skin.TINT), onSecondaryContainer = Ink,
                 ),
                 typography = studioTypography(this)
             ) { App() }
@@ -144,7 +147,7 @@ private fun WeekScreen(v: Int, onSetup: () -> Unit) {
 
         // This week's progress — one compact line.
         item {
-            Card(colors = CardDefaults.cardColors(CardBg), shape = RoundedCornerShape(16.dp)) {
+            Card(colors = CardDefaults.cardColors(CardBg), shape = RoundedCornerShape(24.dp)) {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp).fillMaxWidth()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("$doneCount / ${weekOcc.size}", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Ink)
@@ -197,7 +200,7 @@ private fun WeekScreen(v: Int, onSetup: () -> Unit) {
             var isDone by remember(v, o.key) { mutableStateOf(Store.isDone(o)) }
             val missed = !isDone && o.at.isBefore(now)
             Card(
-                colors = CardDefaults.cardColors(CardBg), shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(CardBg), shape = RoundedCornerShape(24.dp),
                 modifier = Modifier.fillMaxWidth().clickable {
                     isDone = !isDone; Store.setDone(o.slot.id, o.date, isDone)
                 }
@@ -254,7 +257,7 @@ private fun ChannelsScreen(v: Int) {
                 Empty("No channels yet", "Add each YouTube channel, then the times you want to post on it.", "Add channel") { newChannel = true }
             }
             items(Store.channels, key = { it.id }) { c ->
-                Card(colors = CardDefaults.cardColors(CardBg), shape = RoundedCornerShape(16.dp)) {
+                Card(colors = CardDefaults.cardColors(CardBg), shape = RoundedCornerShape(24.dp)) {
                     Column(Modifier.padding(14.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Dot(c.color, 14)
@@ -424,7 +427,7 @@ private fun SubsCard() {
         if (System.currentTimeMillis() - oldest > 30 * 60_000) refresh()
     }
 
-    Card(colors = CardDefaults.cardColors(CardBg), shape = RoundedCornerShape(16.dp)) {
+    Card(colors = CardDefaults.cardColors(CardBg), shape = RoundedCornerShape(24.dp)) {
         Column(Modifier.padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 12.dp).fillMaxWidth()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Subscribers", color = Muted, modifier = Modifier.weight(1f))
@@ -465,7 +468,7 @@ private fun pinWidget(ctx: android.content.Context) {
 private fun ApiKeyCard() {
     var key by remember { mutableStateOf(Store.apiKey) }
     var open by remember { mutableStateOf(false) }
-    Card(colors = CardDefaults.cardColors(CardBg), shape = RoundedCornerShape(16.dp), modifier = Modifier.padding(top = 8.dp)) {
+    Card(colors = CardDefaults.cardColors(CardBg), shape = RoundedCornerShape(24.dp), modifier = Modifier.padding(top = 8.dp)) {
         Column(Modifier.padding(14.dp).fillMaxWidth()) {
             Row(Modifier.clickable { open = !open }, verticalAlignment = Alignment.CenterVertically) {
                 Text("YouTube API key (optional)", fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))

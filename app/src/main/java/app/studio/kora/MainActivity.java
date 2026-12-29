@@ -1,5 +1,6 @@
 package app.studio.kora;
 
+import app.studio.Skin;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ClipData;
@@ -49,8 +50,11 @@ import java.util.concurrent.Executors;
 
 @SuppressWarnings("deprecation")
 public class MainActivity extends Activity {
-    static final int BG = 0xFF07110C, CARD = 0xFF0F1E16, FIELD = 0xFF142A1E, ACC = 0xFFB6F23C,
-            TXT = 0xFFEAF2EC, MUTE = 0xFF8AA394, AMBER = 0xFFE5B85C, RED = 0xFFFF6B6B;
+    static int BG, CARD, FIELD, ACC, MUTE;
+    static final int TXT = Skin.TXT, AMBER = Skin.AMBER, RED = Skin.RED;
+
+    /** Takes the colours chosen on Studio's first screen. */
+    private static void colours() { BG = Skin.BG; CARD = Skin.CARD; FIELD = Skin.FIELD; ACC = Skin.ACC; MUTE = Skin.MUTE; }
 
     private final ExecutorService ex = Executors.newSingleThreadExecutor();
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -65,11 +69,12 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle b) {
+        colours();
         super.onCreate(b);
         head = app.studio.Ui.font(this, true);    // Studio: the same calm font in every section
         body = app.studio.Ui.font(this, false);
         root = new FrameLayout(this);
-        root.setBackgroundColor(BG);
+        root.setBackground(Skin.page());
         root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         root.setOnApplyWindowInsetsListener((v, in) -> {
             v.setPadding(in.getSystemWindowInsetLeft(), in.getSystemWindowInsetTop(),
@@ -165,14 +170,10 @@ public class MainActivity extends Activity {
             c.setGravity(Gravity.CENTER);
             c.setPadding(dp(6), dp(14), dp(6), dp(14));
             boolean on = s[0].equals(sec);
-            GradientDrawable dr = new GradientDrawable();
-            dr.setCornerRadius(dp(18));
-            dr.setColor(on ? ACC : CARD);
-            if (!on) dr.setStroke(dp(1), 0x33B6F23C);
-            c.setBackground(dr);
-            TextView t1 = label(s[1], 19, on ? BG : TXT, head);
+            Skin.press(c, on ? Skin.main(this, 24) : Skin.quiet(this, 24));
+            TextView t1 = label(s[1], 19, on ? Skin.ON : TXT, head);
             t1.setGravity(Gravity.CENTER);
-            TextView t2 = label(s[2], 12, on ? 0xCC07110C : MUTE);
+            TextView t2 = label(s[2], 12, on ? Skin.alpha(Skin.ON, 0.8f) : MUTE);
             t2.setGravity(Gravity.CENTER);
             c.addView(t1);
             c.addView(t2);
@@ -977,7 +978,7 @@ public class MainActivity extends Activity {
             back.setOnClickListener(v -> onBackPressed());
             hd.addView(back);
         }
-        TextView t = label(title, 26, ACC, head);
+        TextView t = label(title, 28, TXT, head);
         hd.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
         if (false && settingsButton) {   // Studio: settings sit in the shared top bar
             TextView gear = label("⚙", 26, ACC);
@@ -1013,14 +1014,9 @@ public class MainActivity extends Activity {
         b.setAllCaps(false);
         b.setTextSize(16);
         b.setTypeface(head);
-        b.setTextColor(primary ? BG : ACC);
-        GradientDrawable d = new GradientDrawable();
-        d.setCornerRadius(dp(14));
-        d.setColor(primary ? ACC : CARD);
-        if (!primary) d.setStroke(dp(1), 0x55B6F23C);
-        b.setBackground(d);
-        b.setStateListAnimator(null);
-        b.setPadding(dp(14), dp(12), dp(14), dp(12));
+        b.setTextColor(primary ? Skin.ON : TXT);
+        Skin.press(b, primary ? Skin.main(this, 20) : Skin.quiet(this, 20));
+        b.setPadding(dp(16), dp(14), dp(16), dp(14));
         if (l != null) b.setOnClickListener(l);
         b.setLayoutParams(new LinearLayout.LayoutParams(-1, -2));
         return b;
@@ -1044,10 +1040,7 @@ public class MainActivity extends Activity {
         e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
         e.setGravity(Gravity.TOP | Gravity.START);
         e.setTextDirection(View.TEXT_DIRECTION_ANY_RTL);
-        GradientDrawable d = new GradientDrawable();
-        d.setCornerRadius(dp(12));
-        d.setColor(FIELD);
-        e.setBackground(d);
+        e.setBackground(Skin.field(this, 18));
         e.setPadding(dp(14), dp(10), dp(14), dp(10));
         e.setLayoutParams(new LinearLayout.LayoutParams(-1, -2));
         return e;
@@ -1074,11 +1067,8 @@ public class MainActivity extends Activity {
     private LinearLayout card() {
         LinearLayout l = new LinearLayout(this);
         l.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable d = new GradientDrawable();
-        d.setCornerRadius(dp(16));
-        d.setColor(CARD);
-        l.setBackground(d);
-        l.setPadding(dp(16), dp(14), dp(16), dp(14));
+        l.setBackground(Skin.card(this, 26));
+        l.setPadding(dp(18), dp(16), dp(18), dp(16));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.bottomMargin = dp(12);
         l.setLayoutParams(lp);
@@ -1088,7 +1078,7 @@ public class MainActivity extends Activity {
     private void fontChip(TextView t, boolean on) {
         GradientDrawable d = new GradientDrawable();
         d.setCornerRadius(dp(12));
-        d.setColor(on ? 0x33B6F23C : BG);
+        d.setColor(on ? Skin.alpha(ACC, 0.2f) : FIELD);
         d.setStroke(dp(on ? 2 : 1), on ? ACC : 0x33FFFFFF);
         t.setBackground(d);
     }

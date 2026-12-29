@@ -28,7 +28,7 @@ public class AutoActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         ScrollView sv = new ScrollView(this);
-        sv.setBackgroundColor(Ui.BG);
+        sv.setBackground(Skin.page());
         sv.setFillViewport(true);
         LinearLayout col = Ui.col(this);
         int p = Ui.dp(this, 18);
@@ -42,7 +42,7 @@ public class AutoActivity extends Activity {
                 13, Ui.MUTE, false);
         col.addView(how);
         Ui.margins(this, how, 0, 6, 0, 0);
-        nextView = Ui.text(this, "", 13, 0xFF9BE7C4, true);
+        nextView = Ui.text(this, "", 13, Skin.SECOND, true);
         col.addView(nextView);
         Ui.margins(this, nextView, 0, 10, 0, 0);
 
@@ -78,7 +78,7 @@ public class AutoActivity extends Activity {
         LinearLayout c = Ui.col(this);
         int p = Ui.dp(this, 14);
         c.setPadding(p, p, p, p);
-        c.setBackground(Ui.round(this, Ui.CARD, 18));
+        c.setBackground(Skin.card(this, 26));
 
         LinearLayout top = Ui.row(this);
         top.setGravity(Gravity.CENTER_VERTICAL);

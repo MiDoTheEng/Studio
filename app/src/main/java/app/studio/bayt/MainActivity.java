@@ -1,5 +1,6 @@
 package app.studio.bayt;
 
+import app.studio.Skin;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ClipData;
@@ -54,8 +55,11 @@ import java.util.concurrent.Executors;
 
 @SuppressWarnings("deprecation")
 public class MainActivity extends Activity {
-    static final int BG = 0xFF0F0D0B, CARD = 0xFF1A1714, FIELD = 0xFF221E1A, GOLD = 0xFFC9A45C,
-            TXT = 0xFFEDE6DA, MUTE = 0xFF8F857A, RED = 0xFFE0796B, GREEN = 0xFF8CC084, AMBER = 0xFFE5B85C;
+    static int BG, CARD, FIELD, GOLD, MUTE;
+    static final int TXT = Skin.TXT, RED = Skin.RED, GREEN = Skin.GREEN, AMBER = Skin.AMBER;
+
+    /** Takes the colours chosen on Studio's first screen. */
+    private static void colours() { BG = Skin.BG; CARD = Skin.CARD; FIELD = Skin.FIELD; GOLD = Skin.ACC; MUTE = Skin.MUTE; }
 
     private final ExecutorService ex = Executors.newSingleThreadExecutor();
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -74,11 +78,12 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle b) {
+        colours();
         super.onCreate(b);
         arabic = Renderer.loadFont(this, "Amiri-Regular.ttf");
         if (arabic == null) arabic = Typeface.SERIF;
         root = new FrameLayout(this);
-        root.setBackgroundColor(BG);
+        root.setBackground(Skin.page());
         root.setOnApplyWindowInsetsListener((v, in) -> {
             v.setPadding(in.getSystemWindowInsetLeft(), in.getSystemWindowInsetTop(),
                     in.getSystemWindowInsetRight(), in.getSystemWindowInsetBottom());
@@ -1930,7 +1935,7 @@ public class MainActivity extends Activity {
                 head.addView(back);
             }
         }
-        TextView t = label(title, 24, GOLD);
+        TextView t = label(title, 28, TXT);
         t.setTypeface(Typeface.create(Typeface.SERIF, Typeface.BOLD));
         head.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
         if (false && settingsButton) {   // Studio: settings sit in the shared top bar
@@ -1974,14 +1979,9 @@ public class MainActivity extends Activity {
         b.setText(s);
         b.setAllCaps(false);
         b.setTextSize(16);
-        b.setTextColor(primary ? BG : GOLD);
-        GradientDrawable d = new GradientDrawable();
-        d.setCornerRadius(dp(14));
-        d.setColor(primary ? GOLD : CARD);
-        if (!primary) d.setStroke(dp(1), 0x55C9A45C);
-        b.setBackground(d);
-        b.setStateListAnimator(null);
-        b.setPadding(dp(14), dp(12), dp(14), dp(12));
+        b.setTextColor(primary ? Skin.ON : TXT);
+        Skin.press(b, primary ? Skin.main(this, 20) : Skin.quiet(this, 20));
+        b.setPadding(dp(16), dp(14), dp(16), dp(14));
         b.setOnClickListener(l);
         b.setLayoutParams(new LinearLayout.LayoutParams(-1, -2));
         return b;
@@ -2005,10 +2005,7 @@ public class MainActivity extends Activity {
             e.setTextDirection(View.TEXT_DIRECTION_RTL);
             e.setTypeface(arabic);
         }
-        GradientDrawable d = new GradientDrawable();
-        d.setCornerRadius(dp(12));
-        d.setColor(FIELD);
-        e.setBackground(d);
+        e.setBackground(Skin.field(this, 18));
         e.setPadding(dp(14), dp(10), dp(14), dp(10));
         e.setLayoutParams(new LinearLayout.LayoutParams(-1, -2));
         return e;
@@ -2042,11 +2039,8 @@ public class MainActivity extends Activity {
     private LinearLayout card() {
         LinearLayout l = new LinearLayout(this);
         l.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable d = new GradientDrawable();
-        d.setCornerRadius(dp(16));
-        d.setColor(CARD);
-        l.setBackground(d);
-        l.setPadding(dp(16), dp(14), dp(16), dp(14));
+        l.setBackground(Skin.card(this, 26));
+        l.setPadding(dp(18), dp(16), dp(18), dp(16));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.bottomMargin = dp(12);
         l.setLayoutParams(lp);

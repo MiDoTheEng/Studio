@@ -98,7 +98,7 @@ public final class Snap {
         });
         show.run();
 
-        AlertDialog d = new AlertDialog.Builder(a, android.R.style.Theme_Material_Dialog_Alert)
+        AlertDialog d = new AlertDialog.Builder(a, Skin.dialog())
                 .setView(box)
                 .setPositiveButton("حفظ", null)
                 .setNeutralButton("حفظ وشارك على X", null)
@@ -106,7 +106,6 @@ public final class Snap {
                 .create();
         d.setOnDismissListener(x -> ex.execute(() -> { try { mr.release(); } catch (Exception ignored) { } ex.shutdown(); }));
         d.show();
-        d.getWindow().setBackgroundDrawable(Ui.round(a, Ui.CARD, 20));
         View.OnClickListener save = v -> {
             boolean toX = v == d.getButton(AlertDialog.BUTTON_NEUTRAL);
             final long t = at[0];

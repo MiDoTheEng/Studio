@@ -386,7 +386,7 @@ final class QuoteRenderer {
                 float block = main.getHeight() + 150;
                 textTop = Math.max(320, (LH * 0.5f) - block / 2f - 40);
                 np.setTextSize(ar ? 40 : 34);
-                np.setColor(Ui.GOLD);
+                np.setColor(Ui.VIDEO_GOLD);
                 if (!ar) np.setLetterSpacing(0.18f);
                 nameL = make(ar ? name : name.toUpperCase(), np, tw, center, ar, 1f);
                 break;
@@ -424,7 +424,7 @@ final class QuoteRenderer {
                 main = fit(tp, ar ? 68 : 66, 38, tw, avail, center, spacing);
                 textTop = hasPic ? 810 : Math.max(380, LH * 0.47f - main.getHeight() / 2f);
                 np.setTextSize(ar ? 40 : 34);
-                np.setColor(Ui.GOLD);
+                np.setColor(Ui.VIDEO_GOLD);
                 if (!ar) np.setLetterSpacing(0.15f);
                 nameL = make(ar ? name : name.toUpperCase(), np, tw, center, ar, 1f);
                 break;
@@ -708,7 +708,7 @@ final class QuoteRenderer {
                     Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
                     ring.setStyle(Paint.Style.STROKE);
                     ring.setStrokeWidth(5);
-                    ring.setColor(Ui.alpha(Ui.GOLD, still ? 1 : smooth(t / 0.6f)));
+                    ring.setColor(Ui.alpha(Ui.VIDEO_GOLD, still ? 1 : smooth(t / 0.6f)));
                     cv.drawOval(new RectF(box.left - 14, box.top - 14, box.right + 14, box.bottom + 14), ring);
                 }
                 break;
@@ -761,7 +761,7 @@ final class QuoteRenderer {
         if (words && na > 0 && nameL != null && !k.person.trim().isEmpty()) {   // (words is false for the picture-only layer)
             if (k.style == 2 || k.style == 4) {
                 Paint ln = new Paint(Paint.ANTI_ALIAS_FLAG);
-                ln.setColor(Ui.alpha(Ui.GOLD, na));
+                ln.setColor(Ui.alpha(Ui.VIDEO_GOLD, na));
                 ln.setStrokeWidth(3);
                 float w = 90 * na;
                 cv.drawLine(LW / 2 - w / 2, nameY - 38, LW / 2 + w / 2, nameY - 38, ln);

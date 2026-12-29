@@ -1,5 +1,6 @@
 package app.studio.reel;
 
+import app.studio.Skin;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ClipData;
@@ -54,8 +55,11 @@ import java.util.concurrent.Executors;
 
 @SuppressWarnings("deprecation")
 public class MainActivity extends Activity {
-    static final int BG = 0xFF0D0F14, CARD = 0xFF171A21, FIELD = 0xFF1F232C, ACC = 0xFFFF5C4D,
-            TXT = 0xFFEEF0F4, MUTE = 0xFF8A93A3, RED = 0xFFFF6B6B, GREEN = 0xFF7FD99A, AMBER = 0xFFFFC857;
+    static int BG, CARD, FIELD, ACC, MUTE;
+    static final int TXT = Skin.TXT, RED = Skin.RED, GREEN = Skin.GREEN, AMBER = Skin.AMBER;
+
+    /** Takes the colours chosen on Studio's first screen. */
+    private static void colours() { BG = Skin.BG; CARD = Skin.CARD; FIELD = Skin.FIELD; ACC = Skin.ACC; MUTE = Skin.MUTE; }
 
     static final String[] TYPE_CODES = {"auto", "history", "news", "football", "facts", "story", "philosophy"};
     static final String[] TYPE_NAMES = {"Auto", "History", "News", "Football", "Facts", "Explainer", "Philosophy"};
@@ -83,9 +87,10 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle b) {
+        colours();
         super.onCreate(b);
         root = new FrameLayout(this);
-        root.setBackgroundColor(BG);
+        root.setBackground(Skin.page());
         root.setOnApplyWindowInsetsListener((v, in) -> {
             v.setPadding(in.getSystemWindowInsetLeft(), in.getSystemWindowInsetTop(),
                     in.getSystemWindowInsetRight(), in.getSystemWindowInsetBottom());
@@ -2375,7 +2380,7 @@ public class MainActivity extends Activity {
             back.setOnClickListener(v -> onBackPressed());
             head.addView(back);
         }
-        TextView t = label(title, 24, ACC);
+        TextView t = label(title, 28, TXT);
         t.setTypeface(Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD));
         head.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
         if (false && settingsButton) {   // Studio: settings sit in the shared top bar
@@ -2416,14 +2421,9 @@ public class MainActivity extends Activity {
         b.setText(s);
         b.setAllCaps(false);
         b.setTextSize(16);
-        b.setTextColor(primary ? BG : ACC);
-        GradientDrawable d = new GradientDrawable();
-        d.setCornerRadius(dp(14));
-        d.setColor(primary ? ACC : CARD);
-        if (!primary) d.setStroke(dp(1), 0x55FF5C4D);
-        b.setBackground(d);
-        b.setStateListAnimator(null);
-        b.setPadding(dp(14), dp(12), dp(14), dp(12));
+        b.setTextColor(primary ? Skin.ON : TXT);
+        Skin.press(b, primary ? Skin.main(this, 20) : Skin.quiet(this, 20));
+        b.setPadding(dp(16), dp(14), dp(16), dp(14));
         b.setOnClickListener(l);
         b.setLayoutParams(new LinearLayout.LayoutParams(-1, -2));
         return b;
@@ -2446,10 +2446,7 @@ public class MainActivity extends Activity {
         e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
         e.setGravity((lines > 1 ? Gravity.TOP : Gravity.CENTER_VERTICAL) | (rtl ? Gravity.RIGHT : Gravity.LEFT));
         e.setTextDirection(rtl ? View.TEXT_DIRECTION_RTL : View.TEXT_DIRECTION_LTR);
-        GradientDrawable d = new GradientDrawable();
-        d.setCornerRadius(dp(12));
-        d.setColor(FIELD);
-        e.setBackground(d);
+        e.setBackground(Skin.field(this, 18));
         e.setPadding(dp(14), dp(10), dp(14), dp(10));
         e.setLayoutParams(new LinearLayout.LayoutParams(-1, -2));
         return e;
@@ -2484,11 +2481,8 @@ public class MainActivity extends Activity {
     private LinearLayout card() {
         LinearLayout l = new LinearLayout(this);
         l.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable d = new GradientDrawable();
-        d.setCornerRadius(dp(16));
-        d.setColor(CARD);
-        l.setBackground(d);
-        l.setPadding(dp(16), dp(14), dp(16), dp(14));
+        l.setBackground(Skin.card(this, 26));
+        l.setPadding(dp(18), dp(16), dp(18), dp(16));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.bottomMargin = dp(12);
         l.setLayoutParams(lp);

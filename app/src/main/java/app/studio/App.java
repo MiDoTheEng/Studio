@@ -12,6 +12,8 @@ public class App extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
+        Skin.load(this);
+        Ui.colours();
         // if Studio ever stops, keep what happened so it can be shown (and copied) next time
         Thread.UncaughtExceptionHandler prev = Thread.getDefaultUncaughtExceptionHandler();
         Thread.setDefaultUncaughtExceptionHandler((t, e) -> {
@@ -26,6 +28,7 @@ public class App extends Application {
         registerActivityLifecycleCallbacks(new ActivityLifecycleCallbacks() {
             @Override public void onActivityStarted(Activity a) { started++; visible = true; }
             @Override public void onActivityStopped(Activity a) { started = Math.max(0, started - 1); visible = started > 0; }
+            @Override public void onActivityPreCreated(Activity a, Bundle b) { if (!(a instanceof app.studio.slot.MainActivity)) Skin.dress(a); }
             @Override public void onActivityCreated(Activity a, Bundle b) { }
             @Override public void onActivityResumed(Activity a) { }
             @Override public void onActivityPaused(Activity a) { }

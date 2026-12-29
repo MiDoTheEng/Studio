@@ -17,6 +17,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -27,10 +28,12 @@ import java.util.concurrent.Executors;
 
 /** The first screen: one tile per section, each showing when it last made a video. */
 public class HubActivity extends Activity {
-    static final String[] NAMES = {"اقتباسات", "Reel", "كورة", "بيت", "مواعيد النشر"};
-    static final String[] SUBS = {"اقتباس عربي أو إنجليزي فوق صورة قائله", "فيديو من عنوان أو حدث", "أرقام وكويز", "شعر، قرآن، حديث، قصص", "تذكير بمواعيد نشر الشورتس وعدد المشتركين"};
-    static final String[] GLYPHS = {"”", "▶", "⚽", "بيت", "\u23F0"};
-    static final int[] TINTS = {0xFFE8B86D, 0xFFFF7A6B, 0xFF63D69A, 0xFF8FB4FF, 0xFFE07AD6};
+    static final String[] NAMES = {"اقتباسات", "Reel", "كورة", "بيت", "مواعيد النشر", "تلقائي"};
+    static final String[] SUBS = {"اقتباس عربي أو إنجليزي فوق صورة قائله", "فيديو من عنوان أو حدث", "أرقام وكويز", "شعر، قرآن، حديث، قصص", "تذكير بمواعيد نشر الشورتس وعدد المشتركين", "Studio يعمل الفيديوهات لوحده في مواعيدها ويقولك «جاهز»"};
+    static final int[] ICONS = {R.drawable.i_quote, R.drawable.i_clapperboard, R.drawable.i_trophy, R.drawable.i_feather, R.drawable.i_calendar_clock, R.drawable.i_zap};
+    /** Each section's own colours: the light corner and the deep one. */
+    static final int[] TINTS = {0xFFEE9B34, 0xFFFF6A7C, 0xFF2BBE84, 0xFF6C8CFF, 0xFFC765F2, 0xFF22B4CC};
+    static final int[] DEEP = {0xFFB8481A, 0xFFB8235F, 0xFF07664C, 0xFF4433C4, 0xFF6E2BC0, 0xFF0A5C93};
     /** Every section lives inside Studio. */
     static final Class<?>[] SCREEN = {QuotesActivity.class, app.studio.reel.MainActivity.class,
             app.studio.kora.MainActivity.class, app.studio.bayt.MainActivity.class, app.studio.slot.MainActivity.class};
@@ -45,7 +48,7 @@ public class HubActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(Ui.BG);
+        root.setBackground(Skin.page());
         root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         root.setOnApplyWindowInsetsListener((v, in) -> {
             v.setPadding(in.getSystemWindowInsetLeft(), in.getSystemWindowInsetTop(),
@@ -53,24 +56,29 @@ public class HubActivity extends Activity {
             return in.consumeSystemWindowInsets();
         });
         ScrollView sv = new ScrollView(this);
+        sv.setId(R.id.hub_scroll);   // so changing the colours keeps the place on the page
+        sv.setVerticalScrollBarEnabled(false);
         LinearLayout col = Ui.col(this);
-        int p = Ui.dp(this, 20);
+        int p = Ui.dp(this, 16);
         col.setPadding(p, p, p, Ui.dp(this, 48));
         sv.addView(col);
         root.addView(sv);
         setContentView(root);
 
-        LinearLayout head = Ui.row(this);
+        // the glowing card: name, greeting, colours and keys
+        LinearLayout hero = Ui.row(this);
+        hero.setBackground(Skin.hero(this, Skin.now, 32));
+        hero.setPadding(Ui.dp(this, 22), Ui.dp(this, 26), Ui.dp(this, 18), Ui.dp(this, 26));
         LinearLayout ht = Ui.col(this);
-        ht.addView(Ui.text(this, "Studio", 30, Ui.TXT, true));
-        ht.addView(Ui.text(this, "هتعمل إيه النهارده؟", 15, Ui.MUTE, false));
-        head.addView(ht, Ui.weight(1));
-        TextView keys = Ui.text(this, "مفاتيح API", 13, Ui.TXT, true);
-        keys.setPadding(Ui.dp(this, 14), Ui.dp(this, 8), Ui.dp(this, 14), Ui.dp(this, 8));
-        Ui.pressable(this, keys, Ui.roundStroke(this, Ui.CARD, Ui.LINE, 50));
-        keys.setOnClickListener(v -> showKeys());
-        head.addView(keys);
-        col.addView(head);
+        ht.addView(Ui.text(this, "Studio", 36, 0xFFFFFFFF, true));
+        ht.addView(Ui.text(this, "هتعمل إيه النهارده؟", 16, 0xE6FFFFFF, false));
+        hero.addView(ht, Ui.weight(1));
+        hero.addView(round(R.drawable.i_palette, "الألوان", v -> showColours()));
+        View keys = round(R.drawable.i_key_round, "مفاتيح API", v -> showKeys());
+        hero.addView(keys);
+        Ui.margins(this, keys, 10, 0, 0, 0);
+        ((LinearLayout.LayoutParams) keys.getLayoutParams()).setMarginStart(Ui.dp(this, 10));
+        col.addView(hero);
 
         int gap = Ui.dp(this, 12);
         for (int r = 0; r < 2; r++) {
@@ -85,7 +93,7 @@ public class HubActivity extends Activity {
                 line.addView(t, lp);
             }
             col.addView(line);
-            Ui.margins(this, line, 0, r == 0 ? 22 : 12, 0, 0);
+            Ui.margins(this, line, 0, 12, 0, 0);
         }
         // posting schedule: one wide tile under the four video sections
         View slot = tile(4);
@@ -93,50 +101,105 @@ public class HubActivity extends Activity {
         Ui.margins(this, slot, 0, 12, 0, 0);
 
         // auto mode: Studio makes the videos by itself at their times
-        LinearLayout auto = Ui.col(this);
-        auto.setPadding(Ui.dp(this, 16), Ui.dp(this, 14), Ui.dp(this, 16), Ui.dp(this, 14));
-        GradientDrawable ag = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{Ui.alpha(0xFF9BE7C4, 0.20f), Ui.CARD});
-        ag.setCornerRadius(Ui.dp(this, 22));
-        ag.setStroke(Ui.dp(this, 1), Ui.alpha(0xFF9BE7C4, 0.35f));
-        Ui.pressable(this, auto, ag);
-        auto.addView(Ui.text(this, "⚡ تلقائي", 20, Ui.TXT, true));
-        auto.addView(Ui.text(this, "Studio يعمل الفيديوهات لوحده في مواعيدها ويقولك «جاهز»", 12, Ui.MUTE, false));
-        autoNext = Ui.text(this, "", 11, 0xFF9BE7C4, true);
-        auto.addView(autoNext);
-        Ui.margins(this, autoNext, 0, 8, 0, 0);
-        auto.setOnClickListener(v -> startActivity(new Intent(this, AutoActivity.class)));
+        LinearLayout auto = tile(5);
         col.addView(auto, new LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT));
         Ui.margins(this, auto, 0, 12, 0, 0);
+
+        if (b == null) for (int k = 0; k < col.getChildCount(); k++) Skin.rise(col.getChildAt(k), k);
+    }
+
+    /** A round glass button on the glowing card. */
+    private View round(int icon, String says, View.OnClickListener on) {
+        ImageView v = new ImageView(this);
+        v.setImageResource(icon);
+        v.setColorFilter(0xFFFFFFFF);
+        int p = Ui.dp(this, 13);
+        v.setPadding(p, p, p, p);
+        v.setContentDescription(says);
+        Skin.press(v, Skin.glass(this, 50));
+        v.setOnClickListener(on);
+        v.setLayoutParams(Ui.lp(Ui.dp(this, 48), Ui.dp(this, 48)));
+        return v;
+    }
+
+    /** Six palettes, each shown as a small glowing card. The whole app changes at once. */
+    private void showColours() {
+        final String[] ar = {"غروب", "شفق", "محيط", "وردي", "زمرد", "ليل"};
+        LinearLayout grid = Ui.col(this);
+        grid.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        int p = Ui.dp(this, 16);
+        grid.setPadding(p, Ui.dp(this, 14), p, p);
+        AlertDialog d = new AlertDialog.Builder(this, Skin.dialog()).setTitle("الألوان").setView(grid).create();
+        for (int r = 0; r < 2; r++) {
+            LinearLayout line = Ui.row(this);
+            for (int k = 0; k < 3; k++) {
+                final int i = r * 3 + k;
+                LinearLayout cell = Ui.col(this);
+                cell.setGravity(Gravity.CENTER_HORIZONTAL);
+                cell.setPadding(Ui.dp(this, 5), Ui.dp(this, 5), Ui.dp(this, 5), Ui.dp(this, 8));
+                View pic = new View(this);
+                pic.setBackground(Skin.hero(this, i, 18));
+                cell.addView(pic, Ui.lp(-1, Ui.dp(this, 76)));
+                TextView n = Ui.text(this, ar[i], 14, Ui.TXT, i == Skin.now);
+                n.setGravity(Gravity.CENTER);
+                cell.addView(n);
+                Ui.margins(this, n, 0, 6, 0, 0);
+                GradientDrawable edge = Ui.round(this, 0x00000000, 24);
+                if (i == Skin.now) edge.setStroke(Ui.dp(this, 2), Ui.GOLD);
+                Ui.pressable(this, cell, edge);
+                cell.setOnClickListener(v -> {
+                    d.dismiss();
+                    if (i == Skin.now) return;
+                    Skin.choose(this, i);
+                    Ui.colours();
+                    recreate();
+                });
+                line.addView(cell, Ui.weight(1));
+            }
+            grid.addView(line);
+        }
+        d.show();
     }
 
     private TextView autoNext;
 
-    private View tile(int i) {
-        LinearLayout t = Ui.col(this);
-        t.setPadding(Ui.dp(this, 16), Ui.dp(this, 16), Ui.dp(this, 16), Ui.dp(this, 14));
-        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{Ui.alpha(TINTS[i], 0.22f), Ui.CARD});
-        g.setCornerRadius(Ui.dp(this, 22));
-        g.setStroke(Ui.dp(this, 1), Ui.alpha(TINTS[i], 0.35f));
-        Ui.pressable(this, t, g);
+    private LinearLayout tile(int i) {
+        boolean wide = i >= 4;
+        LinearLayout t = wide ? Ui.row(this) : Ui.col(this);
+        int p = Ui.dp(this, 16);
+        t.setPadding(p, p, p, p);
+        Ui.pressable(this, t, Skin.blend(this, TINTS[i], DEEP[i], 28));
 
-        TextView glyph = Ui.text(this, GLYPHS[i], i == 0 ? 64 : (i == 3 ? 30 : i == 4 ? 26 : 34), TINTS[i], true);
-        glyph.setIncludeFontPadding(false);
-        LinearLayout.LayoutParams gl = Ui.lp(ViewGroup.LayoutParams.WRAP_CONTENT, Ui.dp(this, i == 4 ? 40 : 62));
-        t.addView(glyph, gl);
-        t.setMinimumHeight(Ui.dp(this, i == 4 ? 0 : 200));
-        View spacer = new View(this);
-        t.addView(spacer, new LinearLayout.LayoutParams(1, Ui.dp(this, i == 4 ? 4 : 10)));
-        t.addView(Ui.text(this, NAMES[i], 20, Ui.TXT, true));
-        TextView sub = Ui.text(this, SUBS[i], 12, Ui.MUTE, false);
+        ImageView icon = new ImageView(this);
+        icon.setImageResource(ICONS[i]);
+        icon.setColorFilter(0xFFFFFFFF);
+        int q = Ui.dp(this, 12);
+        icon.setPadding(q, q, q, q);
+        icon.setBackground(Skin.glass(this, 18));
+        t.addView(icon, Ui.lp(Ui.dp(this, 52), Ui.dp(this, 52)));
+
+        LinearLayout words = wide ? Ui.col(this) : t;
+        if (wide) {
+            LinearLayout.LayoutParams lp = Ui.weight(1);
+            lp.setMarginStart(Ui.dp(this, 14));
+            t.addView(words, lp);
+        } else {
+            t.setMinimumHeight(Ui.dp(this, 200));
+            t.addView(new View(this), new LinearLayout.LayoutParams(1, 0, 1));
+        }
+        TextView name = Ui.text(this, NAMES[i], 22, 0xFFFFFFFF, true);
+        words.addView(name);
+        if (!wide) Ui.margins(this, name, 0, 10, 0, 0);
+        TextView sub = Ui.text(this, SUBS[i], 13, 0xF2FFFFFF, false);
         sub.setMaxLines(2);
-        t.addView(sub);
-        TextView last = Ui.text(this, Ui.ago(0), 11, Ui.alpha(TINTS[i], 0.95f), true);
-        lastViews[i] = last;
-        t.addView(last);
+        words.addView(sub);
+        TextView last = Ui.text(this, i < 4 ? Ui.ago(0) : "", 12, 0xFFFFFFFF, true);
+        last.setPadding(Ui.dp(this, 10), Ui.dp(this, 3), Ui.dp(this, 10), Ui.dp(this, 4));
+        last.setBackground(Ui.round(this, 0x33000000, 50));
+        words.addView(last, Ui.lp(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         Ui.margins(this, last, 0, 8, 0, 0);
-        t.setOnClickListener(v -> open(i));
+        if (i == 5) autoNext = last; else lastViews[i] = last;
+        t.setOnClickListener(v -> { if (i == 5) startActivity(new Intent(this, AutoActivity.class)); else open(i); });
         return t;
     }
 
@@ -241,7 +304,7 @@ public class HubActivity extends Activity {
         }
         ScrollView sv = new ScrollView(this);
         sv.addView(col);
-        AlertDialog d = new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+        AlertDialog d = new AlertDialog.Builder(this, Skin.dialog())
                 .setTitle("مفاتيح API")
                 .setView(sv)
                 .setPositiveButton("حفظ", (x, y) -> {
@@ -251,7 +314,6 @@ public class HubActivity extends Activity {
                 .setNegativeButton("إلغاء", null)
                 .create();
         d.show();
-        d.getWindow().setBackgroundDrawable(Ui.round(this, Ui.CARD, 20));
     }
 
     @Override

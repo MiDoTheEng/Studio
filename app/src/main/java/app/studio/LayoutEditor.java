@@ -95,7 +95,7 @@ public final class LayoutEditor {
         Dialog d = new Dialog(a, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
         d.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout root = Ui.col(a);
-        root.setBackgroundColor(Ui.BG);
+        root.setBackground(Skin.page());
         root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         int p = Ui.dp(a, 14);
         root.setPadding(p, p, p, p);

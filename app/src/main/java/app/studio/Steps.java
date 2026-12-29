@@ -30,10 +30,10 @@ public final class Steps {
             bar.setGravity(Gravity.CENTER_VERTICAL);
             for (int i = 0; i < NAMES.length; i++) {
                 boolean on = i + 1 == step, done = i + 1 < step;
-                TextView n = Ui.text(c, String.valueOf(i + 1), 12, on ? 0xFF16110A : (done ? Ui.GOLD : Ui.MUTE), true);
+                TextView n = Ui.text(c, String.valueOf(i + 1), 12, on ? Ui.ON : (done ? Ui.GOLD : Ui.MUTE), true);
                 n.setGravity(Gravity.CENTER);
-                n.setBackground(on ? Ui.round(c, Ui.GOLD, 50) : Ui.roundStroke(c, Ui.BG, done ? Ui.GOLD : Ui.LINE, 50));
-                int d = Ui.dp(c, 24);
+                n.setBackground(on ? Skin.main(c, 50) : Ui.roundStroke(c, Ui.BG, done ? Ui.GOLD : Ui.LINE, 50));
+                int d = Ui.dp(c, 28);
                 bar.addView(n, new LinearLayout.LayoutParams(d, d));
                 TextView t = Ui.text(c, NAMES[i], 13, on ? Ui.TXT : Ui.MUTE, on);
                 t.setPadding(Ui.dp(c, 6), 0, Ui.dp(c, 6), 0);
