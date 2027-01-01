@@ -42,7 +42,7 @@ final class QuoteRenderer {
         int cardColor = 0;        // your own card colour (RGB); 0 = the preset above
         int cardAlpha = 100;      // how solid the card is, 30..100 %
         int motion = 0;           // 0 slow zoom in, 1 slow zoom out, 2 still
-        int reveal = 0;           // 0 line by line, 1 all together, 2 shown from the first frame
+        int reveal = 2;           // 0 line by line, 1 all together, 2 shown from the first frame (the default)
         int seconds = 0;          // 0 = by the quote's length
         float textScale = 1f, dark = 0.25f;
         float cardPos = 0.78f;    // card style, up/down: 0 = touching the top … 1 = touching the bottom
