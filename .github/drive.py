@@ -27,7 +27,7 @@ try:
     for q in ("READ_MEDIA_VIDEO","POST_NOTIFICATIONS","RECORD_AUDIO"): sh(f"pm grant {P} android.permission.{q}")
     sh(f"am start -n {P}/app.studio.HubActivity"); time.sleep(15); shot("01-hub"); swipe(); shot("02-hub2")
     sh("input swipe 540 600 540 1900 300"); time.sleep(1)
-    tap("الألوان"); shot("03-colours"); tap("شفق",4); shot("04-aurora")
+    tap("الألوان"); shot("03-colours"); tap("شفق",4); shot("04-aurora"); tap("الألوان"); tap("دافي",4); tap("مفاتيح API"); shot("04b-keys"); back(2); back(2); sh(f"am start -n {P}/app.studio.HubActivity"); time.sleep(4)
     tap("اقتباسات",5); shot("05-quotes"); swipe(); shot("06-quotes2"); back(3)
     tap("Reel",5); shot("07-reel"); swipe(); shot("08-reel2"); back(3)
     tap("كورة",5); shot("09-kora"); swipe(); shot("10-kora2"); back(3)
