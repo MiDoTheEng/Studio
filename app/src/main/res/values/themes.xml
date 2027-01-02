@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="AppTheme" parent="android:Theme.Material.NoActionBar">
-        <item name="android:colorAccent">#E8B86D</item>
-        <item name="android:colorPrimary">#0B0B0F</item>
-        <item name="android:windowBackground">@color/bg</item>
-        <item name="android:statusBarColor">@color/bg</item>
-        <item name="android:navigationBarColor">@color/bg</item>
-        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:colorAccent">#DB551B</item>
+        <item name="android:colorPrimary">#F7F3EC</item>
+        <item name="android:windowBackground">#F7F3EC</item>
+        <item name="android:statusBarColor">#F7F3EC</item>
+        <item name="android:navigationBarColor">#F7F3EC</item>
+        <item name="android:windowLightStatusBar">true</item>
     </style>
     <!-- the posting-schedule section keeps its light paper look -->
     <style name="Theme.Slot" parent="android:Theme.Material.Light.NoActionBar">

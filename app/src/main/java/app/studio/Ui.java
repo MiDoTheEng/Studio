@@ -18,15 +18,14 @@ import android.widget.TextView;
 
 /** Small, shared building blocks so every screen of every section looks the same. */
 public final class Ui {
-    static int BG, CARD, CARD2, LINE, GOLD, MUTE;
-    static final int TXT = Skin.TXT, RED = Skin.RED, GREEN = Skin.GREEN, ON = Skin.ON;
+    static int BG, CARD, CARD2, LINE, GOLD, MUTE, TXT, RED, GREEN, ON;
     /** The gold drawn inside the videos: always the same, whatever colours the screens have. */
     static final int VIDEO_GOLD = 0xFFE8B86D;
 
     static { colours(); }
 
     /** Takes the chosen palette (GOLD is its accent). */
-    static void colours() { BG = Skin.BG; CARD = Skin.CARD; CARD2 = Skin.FIELD; LINE = Skin.LINE; GOLD = Skin.ACC; MUTE = Skin.MUTE; }
+    static void colours() { BG = Skin.BG; CARD = Skin.CARD; CARD2 = Skin.FIELD; LINE = Skin.LINE; GOLD = Skin.ACC; MUTE = Skin.MUTE; TXT = Skin.TXT; RED = Skin.RED; GREEN = Skin.GREEN; ON = Skin.ON; }
 
     private static Typeface reg, bold;
 

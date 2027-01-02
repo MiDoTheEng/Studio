@@ -51,10 +51,10 @@ import java.util.concurrent.Executors;
 @SuppressWarnings("deprecation")
 public class MainActivity extends Activity {
     static int BG, CARD, FIELD, ACC, MUTE;
-    static final int TXT = Skin.TXT, AMBER = Skin.AMBER, RED = Skin.RED;
+    static int TXT, AMBER, RED;
 
     /** Takes the colours chosen on Studio's first screen. */
-    private static void colours() { BG = Skin.BG; CARD = Skin.CARD; FIELD = Skin.FIELD; ACC = Skin.ACC; MUTE = Skin.MUTE; }
+    private static void colours() { BG = Skin.BG; CARD = Skin.CARD; FIELD = Skin.FIELD; ACC = Skin.ACC; MUTE = Skin.MUTE; TXT = Skin.TXT; AMBER = Skin.AMBER; RED = Skin.RED; }
 
     private final ExecutorService ex = Executors.newSingleThreadExecutor();
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -474,7 +474,7 @@ public class MainActivity extends Activity {
             // no web sources: say so plainly, the numbers may be older
             col.addView(label(Ai.lastWithoutSearch
                     ? "⚠ المعلومات دي من غير بحث على النت (حصة البحث بتاعة المفتاح خلصت النهارده أو البحث مقفول)، فممكن تكون قديمة — راجع الأرقام."
-                    : "⚠ مفيش مصادر للمعلومات دي — راجع الأرقام قبل ما تنشر.", 13, 0xFFFFB454));
+                    : "⚠ مفيش مصادر للمعلومات دي — راجع الأرقام قبل ما تنشر.", 13, AMBER));
             gap(col, 10);
         }
         if (!s.sources.isEmpty()) {
@@ -1078,7 +1078,7 @@ public class MainActivity extends Activity {
         GradientDrawable d = new GradientDrawable();
         d.setCornerRadius(dp(12));
         d.setColor(on ? Skin.alpha(ACC, 0.2f) : FIELD);
-        d.setStroke(dp(on ? 2 : 1), on ? ACC : 0x33FFFFFF);
+        d.setStroke(dp(on ? 2 : 1), on ? ACC : Skin.alpha(Skin.TXT, 0.2f));
         t.setBackground(d);
     }
 

@@ -56,10 +56,10 @@ import java.util.concurrent.Executors;
 @SuppressWarnings("deprecation")
 public class MainActivity extends Activity {
     static int BG, CARD, FIELD, ACC, MUTE;
-    static final int TXT = Skin.TXT, RED = Skin.RED, GREEN = Skin.GREEN, AMBER = Skin.AMBER;
+    static int TXT, RED, GREEN, AMBER;
 
     /** Takes the colours chosen on Studio's first screen. */
-    private static void colours() { BG = Skin.BG; CARD = Skin.CARD; FIELD = Skin.FIELD; ACC = Skin.ACC; MUTE = Skin.MUTE; }
+    private static void colours() { BG = Skin.BG; CARD = Skin.CARD; FIELD = Skin.FIELD; ACC = Skin.ACC; MUTE = Skin.MUTE; TXT = Skin.TXT; RED = Skin.RED; GREEN = Skin.GREEN; AMBER = Skin.AMBER; }
 
     static final String[] TYPE_CODES = {"auto", "history", "news", "football", "facts", "story", "philosophy"};
     static final String[] TYPE_NAMES = {"Auto", "History", "News", "Football", "Facts", "Explainer", "Philosophy"};
