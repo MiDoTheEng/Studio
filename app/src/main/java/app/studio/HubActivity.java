@@ -42,6 +42,7 @@ public class HubActivity extends Activity {
     private final ExecutorService ex = Executors.newSingleThreadExecutor();
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final TextView[] lastViews = new TextView[5];
+    private TextView heroNext;
     private boolean askedPerm;
 
     @Override
@@ -64,20 +65,39 @@ public class HubActivity extends Activity {
         root.addView(sv);
         setContentView(root);
 
-        // the glowing card: name, greeting, colours and keys
-        LinearLayout hero = Ui.row(this);
-        hero.setBackground(Skin.hero(this, Skin.now, 32));
-        hero.setPadding(Ui.dp(this, 22), Ui.dp(this, 26), Ui.dp(this, 18), Ui.dp(this, 26));
-        LinearLayout ht = Ui.col(this);
-        ht.addView(Ui.text(this, "Studio", 36, 0xFFFFFFFF, true));
-        ht.addView(Ui.text(this, "هتعمل إيه النهارده؟", 16, 0xE6FFFFFF, false));
-        hero.addView(ht, Ui.weight(1));
-        hero.addView(round(R.drawable.i_palette, "الألوان", v -> showColours()));
+        // the top row: badge, name, colours and keys
+        LinearLayout top = Ui.row(this);
+        ImageView badge = new ImageView(this);
+        badge.setImageResource(R.drawable.i_clapperboard);
+        badge.setColorFilter(Skin.ON);
+        int bp = Ui.dp(this, 9);
+        badge.setPadding(bp, bp, bp, bp);
+        badge.setBackground(Skin.main(this, 14));
+        top.addView(badge, Ui.lp(Ui.dp(this, 42), Ui.dp(this, 42)));
+        TextView app = Ui.text(this, "Studio", 24, Ui.TXT, true);
+        LinearLayout.LayoutParams al = Ui.weight(1);
+        al.setMarginStart(Ui.dp(this, 12));
+        top.addView(app, al);
+        top.addView(round(R.drawable.i_palette, "الألوان", v -> showColours()));
         View keys = round(R.drawable.i_key_round, "مفاتيح API", v -> showKeys());
-        hero.addView(keys);
-        Ui.margins(this, keys, 10, 0, 0, 0);
+        top.addView(keys);
         ((LinearLayout.LayoutParams) keys.getLayoutParams()).setMarginStart(Ui.dp(this, 10));
+        col.addView(top);
+
+        // the glowing card: the greeting and the next posting time
+        LinearLayout hero = Ui.col(this);
+        hero.setMinimumHeight(Ui.dp(this, 176));
+        hero.setPadding(Ui.dp(this, 22), Ui.dp(this, 22), Ui.dp(this, 22), Ui.dp(this, 22));
+        hero.addView(Ui.text(this, "هتعمل إيه\nالنهارده؟", 30, 0xFFFFFFFF, true));
+        heroNext = Ui.text(this, "", 13, 0xFFFFFFFF, true);
+        heroNext.setPadding(Ui.dp(this, 14), Ui.dp(this, 6), Ui.dp(this, 14), Ui.dp(this, 7));
+        heroNext.setBackground(Ui.round(this, 0x4D3A1204, 50));
+        hero.addView(heroNext, Ui.lp(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        Ui.margins(this, heroNext, 0, 12, 0, 0);
+        Ui.pressable(this, hero, Skin.hero(this, Skin.now, 32));
+        hero.setOnClickListener(v -> open(4));
         col.addView(hero);
+        Ui.margins(this, hero, 0, 16, 0, 0);
 
         int gap = Ui.dp(this, 12);
         for (int r = 0; r < 2; r++) {
@@ -118,32 +138,33 @@ public class HubActivity extends Activity {
         }
     }
 
-    /** A round glass button on the glowing card. */
+    /** A round button in the top row. */
     private View round(int icon, String says, View.OnClickListener on) {
         ImageView v = new ImageView(this);
         v.setImageResource(icon);
-        v.setColorFilter(0xFFFFFFFF);
+        v.setColorFilter(Ui.TXT);
         int p = Ui.dp(this, 13);
         v.setPadding(p, p, p, p);
         v.setContentDescription(says);
-        Skin.press(v, Skin.glass(this, 50));
+        Skin.press(v, Skin.card(this, 50));
         v.setOnClickListener(on);
         v.setLayoutParams(Ui.lp(Ui.dp(this, 48), Ui.dp(this, 48)));
         return v;
     }
 
-    /** Six palettes, each shown as a small glowing card. The whole app changes at once. */
+    /** Seven palettes, each shown as a small glowing card. The whole app changes at once. */
     private void showColours() {
-        final String[] ar = {"غروب", "شفق", "محيط", "وردي", "زمرد", "ليل"};
+        final String[] ar = {"غروب", "شفق", "محيط", "وردي", "زمرد", "ليل", "دافي"};
         LinearLayout grid = Ui.col(this);
         grid.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         int p = Ui.dp(this, 16);
         grid.setPadding(p, Ui.dp(this, 14), p, p);
         AlertDialog d = new AlertDialog.Builder(this, Skin.dialog()).setTitle("الألوان").setView(grid).create();
-        for (int r = 0; r < 2; r++) {
+        for (int r = 0; r < 3; r++) {
             LinearLayout line = Ui.row(this);
-            for (int k = 0; k < 3; k++) {
-                final int i = r * 3 + k;
+            // the light one first, across the whole line
+            for (int k = 0; k < (r == 0 ? 1 : 3); k++) {
+                final int i = r == 0 ? Skin.WARM : (r - 1) * 3 + k;
                 LinearLayout cell = Ui.col(this);
                 cell.setGravity(Gravity.CENTER_HORIZONTAL);
                 cell.setPadding(Ui.dp(this, 5), Ui.dp(this, 5), Ui.dp(this, 5), Ui.dp(this, 8));
@@ -178,14 +199,18 @@ public class HubActivity extends Activity {
         LinearLayout t = wide ? Ui.row(this) : Ui.col(this);
         int p = Ui.dp(this, 16);
         t.setPadding(p, p, p, p);
-        Ui.pressable(this, t, Skin.blend(this, TINTS[i], DEEP[i], 28));
+        // warm: the section's colour as a soft wash with dark writing; the dark looks keep it vivid
+        boolean soft = Skin.LIGHT;
+        int ink = soft ? Ui.TXT : 0xFFFFFFFF;
+        Ui.pressable(this, t, soft ? Skin.blend(this, Skin.mix(0xFFFFFFFF, TINTS[i], 0.20f), Skin.mix(0xFFFFFFFF, TINTS[i], 0.42f), 28)
+                : Skin.blend(this, TINTS[i], DEEP[i], 28));
 
         ImageView icon = new ImageView(this);
         icon.setImageResource(ICONS[i]);
         icon.setColorFilter(0xFFFFFFFF);
         int q = Ui.dp(this, 12);
         icon.setPadding(q, q, q, q);
-        icon.setBackground(Skin.glass(this, 18));
+        icon.setBackground(soft ? Skin.blend(this, TINTS[i], Skin.mix(TINTS[i], DEEP[i], 0.55f), 18) : Skin.glass(this, 18));
         t.addView(icon, Ui.lp(Ui.dp(this, 52), Ui.dp(this, 52)));
 
         LinearLayout words = wide ? Ui.col(this) : t;
@@ -197,15 +222,15 @@ public class HubActivity extends Activity {
             t.setMinimumHeight(Ui.dp(this, 200));
             t.addView(new View(this), new LinearLayout.LayoutParams(1, 0, 1));
         }
-        TextView name = Ui.text(this, NAMES[i], 22, 0xFFFFFFFF, true);
+        TextView name = Ui.text(this, NAMES[i], 22, ink, true);
         words.addView(name);
         if (!wide) Ui.margins(this, name, 0, 10, 0, 0);
-        TextView sub = Ui.text(this, SUBS[i], 13, 0xF2FFFFFF, false);
+        TextView sub = Ui.text(this, SUBS[i], 13, soft ? 0xFF4A4552 : 0xF2FFFFFF, false);
         sub.setMaxLines(2);
         words.addView(sub);
-        TextView last = Ui.text(this, i < 4 ? Ui.ago(0) : "", 12, 0xFFFFFFFF, true);
+        TextView last = Ui.text(this, i < 4 ? Ui.ago(0) : "", 12, soft ? DEEP[i] : 0xFFFFFFFF, true);
         last.setPadding(Ui.dp(this, 10), Ui.dp(this, 3), Ui.dp(this, 10), Ui.dp(this, 4));
-        last.setBackground(Ui.round(this, 0x33000000, 50));
+        last.setBackground(Ui.round(this, soft ? 0xB3FFFFFF : 0x33000000, 50));
         words.addView(last, Ui.lp(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         Ui.margins(this, last, 0, 8, 0, 0);
         if (i == 5) autoNext = last; else lastViews[i] = last;
@@ -250,6 +275,7 @@ public class HubActivity extends Activity {
     private void refreshLast() {
         long[] own = new long[4];
         lastViews[4].setText(nextSlot());
+        heroNext.setText(nextSlot());
         if (autoNext != null) autoNext.setText(AutoActivity.nextText(this));
         for (int i = 0; i < 4; i++) {
             own[i] = Prefs.last(this, Prefs.SECTIONS[i]);
@@ -304,7 +330,7 @@ public class HubActivity extends Activity {
         col.addView(Ui.text(this, "كل قسم له مفتاح Gemini خاص بيه، فممكن كل واحد يبقى من حساب جوجل مختلف ومحدش ياكل من حصة التاني.", 13, Ui.MUTE, false));
         EditText[] f = new EditText[4];
         for (int i = 0; i < 4; i++) {
-            TextView l = Ui.text(this, NAMES[i], 14, TINTS[i], true);
+            TextView l = Ui.text(this, NAMES[i], 14, Skin.LIGHT ? DEEP[i] : TINTS[i], true);
             col.addView(l);
             Ui.margins(this, l, 0, 14, 0, 4);
             f[i] = Ui.field(this, "AIza…", 1);

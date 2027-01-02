@@ -496,7 +496,7 @@ public class QuotesActivity extends Activity {
             r.setPadding(Ui.dp(this, 14), Ui.dp(this, 10), Ui.dp(this, 14), Ui.dp(this, 10));
             Ui.pressable(this, r, Skin.card(this, 20));
             String uri = o.optString("u"), title = o.optString("title"), desc = o.optString("desc");
-            r.setOnClickListener(v -> done(Uri.parse(uri), title, desc));
+            r.setOnClickListener(v -> done(Uri.parse(uri), title, desc, plainQuote(q.text, q.person)));
             r.setOnLongClickListener(v -> { showDesign(q); return true; });
             col.addView(r);
             Ui.margins(this, r, 0, 6, 0, 0);
@@ -520,6 +520,7 @@ public class QuotesActivity extends Activity {
         look.card = Integer.parseInt(Prefs.s(this, "q_card", "0"));
         try { look.cardPos = Float.parseFloat(Prefs.s(this, "q_cardPos", "0.78")); } catch (Exception e) { look.cardPos = 0.78f; }
         try { look.cardX = Float.parseFloat(Prefs.s(this, "q_cardX", "0.5")); } catch (Exception e) { look.cardX = 0.5f; }
+        try { look.reveal = Integer.parseInt(Prefs.s(this, "q_reveal", "2")); } catch (Exception e) { look.reveal = 2; }
         try { look.cardColor = Integer.parseInt(Prefs.s(this, "q_cardColor", "0")); } catch (Exception e) { look.cardColor = 0; }
         try { look.cardAlpha = Integer.parseInt(Prefs.s(this, "q_cardAlpha", "100")); } catch (Exception e) { look.cardAlpha = 100; }
         look.scene = Integer.parseInt(Prefs.s(this, "q_scene", "0"));
@@ -812,7 +813,7 @@ public class QuotesActivity extends Activity {
         String[] rn = {"النص سطر سطر", "النص مرة واحدة", "ظاهر من الأول"};
         for (int i = 0; i < rn.length; i++) {
             final int idx = i;
-            TextView t = Ui.chip(this, rn[i], look.reveal == i, v -> { look.reveal = idx; pick(revealChips, idx); refresh(); });
+            TextView t = Ui.chip(this, rn[i], look.reveal == i, v -> { look.reveal = idx; Prefs.put(this, "q_reveal", String.valueOf(idx)); pick(revealChips, idx); refresh(); });
             revealChips.add(t);
             rr.addView(t);
         }
@@ -1414,7 +1415,7 @@ public class QuotesActivity extends Activity {
 
     /** The saved picture, with "copy the quote" (the words and, under them, who said them — nothing else). */
     private void showSavedImage(Bitmap shot, Uri u, QuoteRenderer.Look s) {
-        String plain = s.text.trim() + (s.person == null || s.person.trim().isEmpty() ? "" : "\n\n— " + s.person.trim());
+        String plain = plainQuote(s.text, s.person);
         LinearLayout box = Ui.col(this);
         int p = Ui.dp(this, 18);
         box.setPadding(p, p, p, Ui.dp(this, 6));
@@ -1485,7 +1486,7 @@ public class QuotesActivity extends Activity {
                 ui.post(() -> {
                     d.dismiss();
                     toast("اتعمل في " + Math.max(1, secs) + " ثانية — محفوظ في Movies/Studio/Quotes");
-                    done(u, title, desc);
+                    done(u, title, desc, plainQuote(q.text, q.person));
                 });
             } catch (Exception e) {
                 ui.post(() -> {
@@ -1497,7 +1498,13 @@ public class QuotesActivity extends Activity {
     }
 
     /** The finished video: plays silently on a loop, with share and copy. */
-    private void done(Uri u, String title, String desc) {
+    /** What goes with a picture on X: the quote and, under it, who said it — nothing else. */
+    static String plainQuote(String text, String person) {
+        String t = text == null ? "" : text.trim();
+        return t + (person == null || person.trim().isEmpty() ? "" : "\n\n— " + person.trim());
+    }
+
+    private void done(Uri u, String title, String desc, String quote) {
         LinearLayout box = Ui.col(this);
         box.setPadding(Ui.dp(this, 16), Ui.dp(this, 16), Ui.dp(this, 16), Ui.dp(this, 4));
         VideoView vv = new VideoView(this);
@@ -1521,7 +1528,7 @@ public class QuotesActivity extends Activity {
         box.addView(cr);
         Ui.margins(this, cr, 0, 10, 0, 4);
         // a picture of the finished quote, e.g. for X
-        TextView pic = Ui.button(this, "\uD83D\uDDBC  حفظ صورة (لـ X)", false, v -> Snap.open(this, u, "Quotes", title, true));
+        TextView pic = Ui.button(this, "\uD83D\uDDBC  حفظ صورة (لـ X)", false, v -> Snap.open(this, u, "Quotes", quote, true));
         box.addView(pic);
         Ui.margins(this, pic, 0, 0, 0, 4);
 
