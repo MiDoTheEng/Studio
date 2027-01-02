@@ -88,7 +88,9 @@ public class HubActivity extends Activity {
         LinearLayout hero = Ui.col(this);
         hero.setMinimumHeight(Ui.dp(this, 176));
         hero.setPadding(Ui.dp(this, 22), Ui.dp(this, 22), Ui.dp(this, 22), Ui.dp(this, 22));
-        hero.addView(Ui.text(this, "هتعمل إيه\nالنهارده؟", 30, 0xFFFFFFFF, true));
+        TextView hi = Ui.text(this, "هتعمل إيه\nالنهارده؟", 30, 0xFFFFFFFF, true);
+        hi.setLineSpacing(0, 0.78f);
+        hero.addView(hi);
         heroNext = Ui.text(this, "", 13, 0xFFFFFFFF, true);
         heroNext.setPadding(Ui.dp(this, 14), Ui.dp(this, 6), Ui.dp(this, 14), Ui.dp(this, 7));
         heroNext.setBackground(Ui.round(this, 0x4D3A1204, 50));
